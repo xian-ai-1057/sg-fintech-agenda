@@ -191,8 +191,7 @@ rather than special-casing a query. On mobile the filters live in a bottom sheet
 (`.rp-filters.open`, opened by `.rp-fbtn`). `Reader` traps Tab focus, restores focus on
 close and sets `document.title` per session. On desktop it is a centred dialog the user
 can resize from any edge or corner (`useReaderResize`: symmetric resize so it stays
-centred, size kept in `localStorage` `sff-reader-size`, double-click a handle to reset; the article text scales with the width via `zoom: var(--rs)`,
-800px = 1×, clamped 0.8–1.6);
+centred, size kept in `localStorage` `sff-reader-size`, double-click a handle to reset);
 on phones it is full-screen with no handles. `og-image.png` is the 1200×630 social
 card referenced by the `og:`/`twitter:` meta tags; re-render it if the hero changes.
 

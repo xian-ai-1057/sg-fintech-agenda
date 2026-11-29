@@ -1129,8 +1129,7 @@ body.rz-drag-nesw * { cursor: nesw-resize !important; } body.rz-drag-nwse * { cu
 .reader-bar .pos { font-family: var(--mono); font-size: 12px; color: var(--text-soft); margin: 0 8px; }
 .reader-bar .sp { flex: 1; }
 .reader-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
-/* --rs：內文縮放倍率，跟著使用者拖拉的寬度變（見 useReaderResize）。用 zoom 讓字級、行距、留白、欄寬一起等比放大縮小 */
-.reader-doc { padding: 40px 48px 64px; max-width: 680px; margin: 0 auto; zoom: var(--rs, 1); }
+.reader-doc { padding: 40px 48px 64px; max-width: 680px; margin: 0 auto; }
 .reader-doc .meta { font-family: var(--mono); font-size: 12px; color: var(--text-soft); line-height: 1.8; }
 .reader-doc .meta i { font-style: normal; color: var(--text); }
 .reader-doc h1 { font-size: 26px; font-weight: 500; line-height: 1.4; margin: 12px 0 12px; text-wrap: pretty; }
@@ -1254,7 +1253,7 @@ body.rz-drag-nesw * { cursor: nesw-resize !important; } body.rz-drag-nwse * { cu
   .reader { width: auto; height: auto; max-width: none; max-height: none; border: none; border-radius: 0; }
   .rz { display: none; }
   .reader-bar { padding: 0 8px; }
-  .reader-doc { padding: 24px 20px 48px; zoom: 1; }
+  .reader-doc { padding: 24px 20px 48px; }
   .reader-doc h1 { font-size: 22px; }
   .reader-doc .lead { font-size: 18px; padding-left: 16px; margin-bottom: 32px; }
   .rbody { font-size: 16px; }
@@ -3527,7 +3526,6 @@ function ReplayItem({ it, lang, onOpen }) {
 }
 
 /* ---- 閱讀視窗的尺寸：拖拉把手調整，記在 localStorage（sff-reader-size），雙擊把手還原預設 ---- */
-const RZ_BASE_W = 800, RZ_MIN_SCALE = 0.8, RZ_MAX_SCALE = 1.6;
 const RZ_KEY = "sff-reader-size", RZ_MIN_W = 420, RZ_MIN_H = 320, RZ_DIRS = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
 function loadReaderSize() {
   try {
@@ -3573,9 +3571,7 @@ function useReaderResize(boxRef) {
     setSize(null);
     try { localStorage.removeItem(RZ_KEY); } catch (e) {}
   };
-  /* 內文倍率以預設寬 800px 為 1，限制在 0.8–1.6 之間，避免太小讀不了或太大一行沒幾個字 */
-  const scale = size ? Math.min(RZ_MAX_SCALE, Math.max(RZ_MIN_SCALE, size.w / RZ_BASE_W)) : 1;
-  const style = size ? { "--rw": size.w + "px", "--rh": size.h + "px", "--rs": scale.toFixed(3) } : undefined;
+  const style = size ? { "--rw": size.w + "px", "--rh": size.h + "px" } : undefined;
   const handles = RZ_DIRS.map((d) => (
     <div key={d} className={"rz rz-" + d} aria-hidden="true" title="拖拉調整大小，雙擊還原" onPointerDown={start(d)} onDoubleClick={reset} />
   ));
