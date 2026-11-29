@@ -255,8 +255,11 @@ Eight small modules, in dependency order:
   built at startup and shared (the tools are read-only; `thread_id` separates
   conversations). CORS allows local origins by default, plus anything in
   `SFF_AGENT_ORIGINS`. This is what `index.html`'s chat box calls — see below.
-- `main.py` — the ASGI entrypoint and nothing else: `app = create_app(...)` at module
-  level, so `uvicorn agent.main:app` (or `uvicorn main:app` flattened) works. `api.py`
+- `main.py` — the ASGI entrypoint: `app = create_app(...)` at module level, so
+  `uvicorn agent.main:app` (or `uvicorn main:app` flattened) works. It is also the
+  full local app: besides `/health` and `/ask` it returns `index.html`, `agenda.csv`
+  and `Mobile Preview.html` unchanged via `FileResponse` (the README's "前端 + Agent
+  API 完整本機服務"). It never reads or rewrites their contents. `api.py`
   keeps the factory and its own `uvicorn.run()` for local use; don't add a module-level
   `app` there too, or importing it would build an agent as a side effect. **Run one
   worker** — `InMemorySaver` is per-process, so a second worker splits a `thread_id`'s
@@ -330,12 +333,14 @@ hardcoded.
   (data-inlined) architecture.
 - `tests/test_conventions.py` enforces the rules that a check can catch: the
   `archive/2025/` hash, `officialUrl` / `accOf` / `dayMeta` instead of raw
-  `D.U +` / `ACCESS[…]` / `DAYMETA[…]`, and no API key in `index.html`. When a
+  `D.U +` / `ACCESS[…]` / `DAYMETA[…]`, no API key in `index.html`, and `agent/`
+  touching `index.html` only through `main.py`'s unchanged `FileResponse`. When a
   review correction repeats, add a check there (with a message that says how to
   fix it) rather than another line here.
 - `agent/` and `index.html` are independent consumers of `agenda.csv`. Don't make
   one depend on the other at the file level, and keep `agent/`'s access to the CSV
-  read-only. They meet over HTTP and nowhere else: `agent/` must not read, write or
-  serve `index.html`, and `index.html` must keep working with the agent switched
+  read-only. They meet over HTTP and nowhere else: `agent/` must not read, parse or
+  write `index.html` — only `main.py` may hand the file to a browser as-is, and
+  `api.py` stays API-only. `index.html` must keep working with the agent switched
   off — its keyword bot stays pure-frontend and API-key-free, and no key or model
   config may be baked into the page.

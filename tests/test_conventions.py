@@ -84,5 +84,48 @@ class IndexHtmlConventions(unittest.TestCase):
         )
 
 
+AGENT = ROOT / "agent"
+INDEX_LITERAL = re.compile(r"""["'][^"'\n]*index\.html["']""")
+WRITE_CALL = re.compile(r"""\bopen\([^)]*["'][rb+]*[wax]|\.write_(text|bytes)\(""")
+READ_CALL = re.compile(r"""\bopen\(|\.read_(text|bytes)\(""")
+
+
+class AgentStaysOffThePage(unittest.TestCase):
+    """agent/ 和 index.html 只在 HTTP 相遇：main.py 可以把頁面原封不動傳給瀏覽器，其他都不行。"""
+
+    def test_only_main_py_names_index_html(self):
+        bad = [
+            f"agent/{p.name}"
+            for p in sorted(AGENT.glob("*.py"))
+            if p.name != "main.py" and INDEX_LITERAL.search(p.read_text(encoding="utf-8"))
+        ]
+        self.assertEqual(
+            bad,
+            [],
+            "只有 agent/main.py 可以在程式裡指向 index.html（給本機完整服務原樣回傳）。"
+            "其他模組要跟網頁互動，請走 api.py 的 HTTP 介面，不要讀檔或解析 index.html。",
+        )
+
+    def test_main_py_serves_files_unchanged(self):
+        text = (AGENT / "main.py").read_text(encoding="utf-8")
+        self.assertIsNone(
+            READ_CALL.search(text),
+            "agent/main.py 只能用 FileResponse 原樣回傳前端檔案，不要 open()／read_text() 去讀或改內容。",
+        )
+
+    def test_agent_never_writes_outside_its_cache(self):
+        bad = [
+            f"agent/{p.name}"
+            for p in sorted(AGENT.glob("*.py"))
+            if WRITE_CALL.search(p.read_text(encoding="utf-8"))
+        ]
+        self.assertEqual(
+            bad,
+            [],
+            "agent/ 對 agenda.csv 與前端檔案都是唯讀。唯一會寫的是 rag.py 的向量索引快取（agent/.index/），"
+            "走 vector store 的 .dump()，不要另外 open(..., 'w')。",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
