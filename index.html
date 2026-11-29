@@ -1089,18 +1089,39 @@ html[data-selfhost="true"] .team-entry-mobile { display: block; padding: 8px 16p
 .rp-foot { border-top: 1px solid var(--hairline); padding: 32px 0 48px; font-size: 13px; line-height: 1.8; color: var(--text-soft); }
 .rp-foot a { color: var(--text); }
 
-/* ---------- 閱讀面板 ---------- */
+/* ---------- 閱讀視窗（畫面中央彈出，可拖拉邊角調整大小） ---------- */
 .reader-ov { position: fixed; inset: 0; z-index: 300; background: rgba(20, 17, 13, .32);
   animation: rd-fade .22s var(--ease) both; }
 [data-theme="dark"] .reader-ov { background: rgba(0, 0, 0, .55); }
 @keyframes rd-fade { from { opacity: 0; } to { opacity: 1; } }
+/* inset: 0 + margin: auto 置中，不用 transform，動畫才能自由用 transform。
+   --rw / --rh 是使用者拖拉後的尺寸（Reader 設在 style 上）；max-* 讓舊尺寸在小視窗裡不會溢出 */
 .reader {
-  position: fixed; top: 0; right: 0; bottom: 0; z-index: 301;
-  width: min(760px, 100vw); display: flex; flex-direction: column;
-  background: var(--surface); border-left: 1px solid var(--hairline); box-shadow: var(--shadow-pop);
-  animation: rd-in .36s var(--ease) both;
+  position: fixed; inset: 0; margin: auto; z-index: 301;
+  width: var(--rw, min(800px, calc(100vw - 48px)));
+  height: var(--rh, min(900px, calc(100vh - 64px)));
+  max-width: calc(100vw - 32px); max-height: calc(100vh - 32px);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-card);
+  box-shadow: var(--shadow-pop);
+  animation: rd-in .28s var(--ease) both;
 }
-@keyframes rd-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rd-in { from { transform: translateY(12px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+/* 八個拖拉把手：四邊 + 四角。右下角畫出斜線提示 */
+.rz { position: absolute; z-index: 2; touch-action: none; }
+.rz-n, .rz-s { left: 16px; right: 16px; height: 8px; cursor: ns-resize; }
+.rz-n { top: 0; } .rz-s { bottom: 0; }
+.rz-e, .rz-w { top: 16px; bottom: 16px; width: 8px; cursor: ew-resize; }
+.rz-e { right: 0; } .rz-w { left: 0; }
+.rz-ne, .rz-nw, .rz-se, .rz-sw { width: 18px; height: 18px; }
+.rz-ne { top: 0; right: 0; cursor: nesw-resize; } .rz-sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.rz-nw { top: 0; left: 0; cursor: nwse-resize; } .rz-se { bottom: 0; right: 0; cursor: nwse-resize; }
+.rz-se::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 10px; height: 10px;
+  background: linear-gradient(135deg, transparent 45%, var(--text-faint) 45%, var(--text-faint) 52%, transparent 52%,
+    transparent 70%, var(--text-faint) 70%, var(--text-faint) 77%, transparent 77%); opacity: .8; }
+body.rz-drag, body.rz-drag * { user-select: none !important; }
+body.rz-drag-ns * { cursor: ns-resize !important; } body.rz-drag-ew * { cursor: ew-resize !important; }
+body.rz-drag-nesw * { cursor: nesw-resize !important; } body.rz-drag-nwse * { cursor: nwse-resize !important; }
 .reader-bar {
   flex: 0 0 auto; display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 16px;
   border-bottom: 1px solid var(--hairline);
@@ -1108,7 +1129,7 @@ html[data-selfhost="true"] .team-entry-mobile { display: block; padding: 8px 16p
 .reader-bar .pos { font-family: var(--mono); font-size: 12px; color: var(--text-soft); margin: 0 8px; }
 .reader-bar .sp { flex: 1; }
 .reader-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
-.reader-doc { padding: 40px 48px 64px; max-width: 680px; }
+.reader-doc { padding: 40px 48px 64px; max-width: 680px; margin: 0 auto; }
 .reader-doc .meta { font-family: var(--mono); font-size: 12px; color: var(--text-soft); line-height: 1.8; }
 .reader-doc .meta i { font-style: normal; color: var(--text); }
 .reader-doc h1 { font-size: 26px; font-weight: 500; line-height: 1.4; margin: 12px 0 12px; text-wrap: pretty; }
@@ -1228,7 +1249,9 @@ html[data-selfhost="true"] .team-entry-mobile { display: block; padding: 8px 16p
   .ritem .ttl { font-size: 17px; }
   .dgroup-h h2 { font-size: 21px; }
 
-  .reader { width: 100vw; border-left: none; }
+  /* 手機：全螢幕，不提供拖拉調整 */
+  .reader { width: auto; height: auto; max-width: none; max-height: none; border: none; border-radius: 0; }
+  .rz { display: none; }
   .reader-bar { padding: 0 8px; }
   .reader-doc { padding: 24px 20px 48px; }
   .reader-doc h1 { font-size: 22px; }
@@ -3502,13 +3525,67 @@ function ReplayItem({ it, lang, onOpen }) {
   );
 }
 
-/* ---- 閱讀面板 ---- */
+/* ---- 閱讀視窗的尺寸：拖拉把手調整，記在 localStorage（sff-reader-size），雙擊把手還原預設 ---- */
+const RZ_KEY = "sff-reader-size", RZ_MIN_W = 420, RZ_MIN_H = 320, RZ_DIRS = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
+function loadReaderSize() {
+  try {
+    const v = JSON.parse(localStorage.getItem(RZ_KEY) || "null");
+    if (v && v.w >= RZ_MIN_W && v.h >= RZ_MIN_H) return { w: v.w, h: v.h };
+  } catch (e) {}
+  return null;
+}
+function useReaderResize(boxRef) {
+  const [size, setSize] = useState(loadReaderSize);
+  const sizeRef = useRef(size);
+  sizeRef.current = size;
+  const start = (dir) => (e) => {
+    if (e.button !== 0 || !boxRef.current) return;
+    e.preventDefault();
+    const r = boxRef.current.getBoundingClientRect();
+    const x0 = e.clientX, y0 = e.clientY, w0 = r.width, h0 = r.height;
+    /* 視窗置中，所以拖一邊時兩邊一起長：寬高變化取位移的兩倍，把手才會跟著游標走 */
+    const sx = dir.includes("e") ? 1 : dir.includes("w") ? -1 : 0;
+    const sy = dir.includes("s") ? 1 : dir.includes("n") ? -1 : 0;
+    const cur = sx && sy ? (sx === sy ? "nwse" : "nesw") : sx ? "ew" : "ns";
+    const el = e.currentTarget;
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    document.body.classList.add("rz-drag", "rz-drag-" + cur);
+    const move = (ev) => {
+      const maxW = window.innerWidth - 32, maxH = window.innerHeight - 32;
+      const w = sx ? Math.round(Math.min(maxW, Math.max(RZ_MIN_W, w0 + 2 * sx * (ev.clientX - x0)))) : w0;
+      const h = sy ? Math.round(Math.min(maxH, Math.max(RZ_MIN_H, h0 + 2 * sy * (ev.clientY - y0)))) : h0;
+      setSize({ w, h });
+    };
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      document.body.classList.remove("rz-drag", "rz-drag-" + cur);
+      try { if (sizeRef.current) localStorage.setItem(RZ_KEY, JSON.stringify(sizeRef.current)); } catch (err) {}
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  };
+  const reset = () => {
+    setSize(null);
+    try { localStorage.removeItem(RZ_KEY); } catch (e) {}
+  };
+  const style = size ? { "--rw": size.w + "px", "--rh": size.h + "px" } : undefined;
+  const handles = RZ_DIRS.map((d) => (
+    <div key={d} className={"rz rz-" + d} aria-hidden="true" title="拖拉調整大小，雙擊還原" onPointerDown={start(d)} onDoubleClick={reset} />
+  ));
+  return { style, handles };
+}
+
+/* ---- 閱讀視窗 ---- */
 function Reader({ it, list, lang, onClose, onGo }) {
   const idx = list.findIndex((x) => x.sid === it.sid);
   const prev = idx > 0 ? list[idx - 1] : null;
   const next = idx >= 0 && idx < list.length - 1 ? list[idx + 1] : null;
   const scRef = useRef(null), boxRef = useRef(null), closeRef = useRef(null);
   const [toast, setToast] = useState("");
+  const rz = useReaderResize(boxRef);
   useEffect(() => { if (scRef.current) scRef.current.scrollTop = 0; }, [it.sid]);
   /* 打開時把焦點移進面板，關掉時還給原本的元素；Tab 只在面板裡循環 */
   useEffect(() => {
@@ -3549,7 +3626,8 @@ function Reader({ it, list, lang, onClose, onGo }) {
   return (
     <>
       <div className="reader-ov" onClick={onClose} />
-      <aside className="reader" role="dialog" aria-modal="true" aria-label={s[6]} ref={boxRef} onKeyDown={trap}>
+      <aside className="reader" role="dialog" aria-modal="true" aria-label={s[6]} ref={boxRef} onKeyDown={trap} style={rz.style}>
+        {rz.handles}
         <div className="reader-bar">
           <button className="tool-btn" ref={closeRef} onClick={onClose} aria-label="關閉"><Icon name="x" /></button>
           <span className="pos">{idx + 1} / {list.length}</span>
