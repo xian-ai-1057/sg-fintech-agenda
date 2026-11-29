@@ -16,20 +16,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # 先跑完整 CI（ci.yml），全部通過才部署
+  test:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
       # 把 index.html 的 text/babel 預先轉成一般 JS，部署版不再載入瀏覽器端 Babel（見 scripts/build_pages.cjs）
       - name: Precompile JSX
         run: |

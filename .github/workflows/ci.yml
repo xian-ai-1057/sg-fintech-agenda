@@ -1,0 +1,57 @@
+# 每個 PR 都會跑；推到 main 時由 pages.yml 先呼叫這份，全部通過才部署到 GitHub Pages。
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # workflow_call 時沿用呼叫端的 ref，加上 workflow 名稱避免跟 pages.yml 自己的 group 撞名
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python ${{ matrix.python-version }}（ruff、unittest）
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.10 是 README 寫的最低版本
+        python-version: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+      # 測試只需要爬蟲的 selenium（不開瀏覽器）；agent/ 的 LangChain 相依不必裝
+      - run: pip install -r requirements.txt ruff
+      # 只開 pyflakes（F）與語法錯誤（E9）：抓未定義名稱、未使用的 import，不管排版風格
+      - run: ruff check --select F,E9 --exclude archive .
+      - run: python -m unittest discover -s tests -v
+
+  frontend:
+    name: 前端（共編頁 DOM 測試、Pages 預先編譯）
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node tests/test_team_frontend.cjs
+      # 跟 pages.yml 同一個指令，確認 index.html 的 text/babel 區塊都能編譯
+      - name: Precompile JSX
+        run: |
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/esb" esbuild@0.24.2
+          NODE_PATH="$RUNNER_TEMP/esb/node_modules" node scripts/build_pages.cjs "$RUNNER_TEMP/site"
