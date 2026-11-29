@@ -16,3 +16,4 @@ team-data/
 *.sqlite3-*
 *.db
 *.db-*
+_site/

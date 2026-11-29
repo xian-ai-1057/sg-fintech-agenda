@@ -70,8 +70,8 @@ If it finds zero sessions it exits non-zero and **leaves `agenda.csv` untouched*
 to re-check. Changing year: `FESTIVAL_YEAR` / `FESTIVAL_DAYS` at the top of the
 scraper, nothing else.
 
-The viewer has **no build, lint, test, or server step** — but it does need to be
-served over HTTP, because `fetch('agenda.csv')` from a `file://` page is blocked
+The viewer has **no build, lint, test, or server step** locally (the Pages deploy
+precompiles it, see Deploy) — but it does need to be served over HTTP, because `fetch('agenda.csv')` from a `file://` page is blocked
 by CORS:
 
 ```bash
@@ -183,6 +183,15 @@ both. Recap text is split by `splitRecap()` into the `## 一句話結論` lead a
 Interface colour is ink on paper (`--accent` is the ink, `--on-accent` the text on it) —
 don't reintroduce a hue accent for chrome.
 
+The replay page is Chinese-only (`ReplayPage` pins `lang = "zh"`; the 中/EN button only
+shows on `#/agenda`). Its search goes through `searchMatcher()`: `SEARCH_SYN` groups
+EN/中文 synonyms (stablecoin ↔ 穩定幣, …) and short ASCII terms (≤4 chars, e.g. `AI`,
+`MAS`) match on word boundaries so they don't hit inside other words — add a group there
+rather than special-casing a query. On mobile the filters live in a bottom sheet
+(`.rp-filters.open`, opened by `.rp-fbtn`). `Reader` traps Tab focus, restores focus on
+close and sets `document.title` per session. `og-image.png` is the 1200×630 social
+card referenced by the `og:`/`twitter:` meta tags; re-render it if the hero changes.
+
 Other runtime behaviour in `App`:
 
 - **Desktop vs mobile is one component tree.** `App` checks
@@ -287,9 +296,14 @@ No API key ever reaches the browser; it stays with whoever runs `agent/api.py`.
 
 `.github/workflows/pages.yml` publishes the repo root to GitHub Pages on every
 push to `main` (live at https://xian-ai-1057.github.io/sg-fintech-agenda/). The
-whole directory is uploaded as-is — there is no build step — so `agenda.csv`,
-`archive/` and `agent/` are served too, and `index.html` must remain a working
-standalone file. `agent/`'s `.py` files being served as static text is harmless, but
+only build step is `scripts/build_pages.cjs`: it copies the repo into `_site/`
+(minus `.git`/`.github`), compiles each `<script type="text/babel">` in `index.html`
+to plain JS with esbuild (installed into `$RUNNER_TEMP`, no package.json) and drops
+the `@babel/standalone` tag — mobile mount went from ~4.4 s to ~1 s. It fails the
+deploy if no babel block or Babel tag is found, so keep the tag as one line. The
+source `index.html` must stay a working standalone file (in-browser Babel) — that is
+what local dev and the Vercel deploy serve. `agenda.csv`, `archive/` and `agent/` are
+served too. `agent/`'s `.py` files being served as static text is harmless, but
 it is why `.env` and `agent/.index/` must stay gitignored and no key may be
 hardcoded.
 

@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>SFF 2026 回放筆記</title>
 <meta name="description" content="Singapore FinTech Festival 2026 四個主舞台 118 場演講的繁中回放重點：每場一句話結論與重點條列。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SFF 2026 回放筆記">
+<meta property="og:title" content="SFF 2026 回放筆記：每一場演講的結論與重點">
+<meta property="og:description" content="Singapore FinTech Festival 2026 四個主舞台的官方回放，整理成繁體中文。每場先給一句話結論，再列出講者談到的重點。">
+<meta property="og:url" content="https://xian-ai-1057.github.io/sg-fintech-agenda/">
+<meta property="og:image" content="https://xian-ai-1057.github.io/sg-fintech-agenda/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@500;600&display=swap" rel="stylesheet">
@@ -1030,6 +1040,13 @@ html[data-selfhost="true"] .team-entry-mobile { display: block; padding: 8px 16p
 .fopt.on { background: var(--surface-hover); color: var(--text-strong); font-weight: 500; box-shadow: inset 0 0 0 1px var(--hairline); }
 .fopt .c { margin-left: auto; font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--text-soft); }
 .fopt.zero { opacity: .45; }
+.rp-fbtn, .rp-sheet-h, .rp-sheet-done { display: none; }
+.rp-fbtn { align-items: center; gap: 6px; height: 40px; padding: 0 14px; flex: 0 0 auto;
+  border: 1px solid var(--separator-strong); border-radius: var(--radius-ctl); background: var(--surface);
+  font: inherit; font-size: 14px; color: var(--text-strong); cursor: pointer; }
+.rp-fbtn.on { border-color: var(--text-strong); }
+.rp-fbtn .c { font-family: var(--mono); font-size: 12px; min-width: 18px; height: 18px; line-height: 18px; text-align: center;
+  border-radius: 9px; background: var(--accent); color: var(--on-accent); }
 .rp-reset { margin: 24px 0 0 8px; border: none; background: none; padding: 0; font: inherit; font-size: 13px;
   color: var(--text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .rp-reset:hover { color: var(--text-strong); }
@@ -1175,17 +1192,34 @@ html[data-selfhost="true"] .team-entry-mobile { display: block; padding: 8px 16p
   .rp-body { display: block; border-top: none; }
   .rp-side { position: sticky; top: 56px; z-index: 40; max-height: none; overflow: visible; padding: 12px 16px;
     margin: 0 -16px; background: var(--bg); border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); }
-  .rp-search { margin-bottom: 8px; }
-  .fgroup-h { display: none; }
-  .fgroup { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
-  .fgroup::-webkit-scrollbar { display: none; }
-  .fgroup + .fgroup { margin-top: 8px; }
-  .fopt { width: auto; flex: 0 0 auto; height: 32px; padding: 0 12px; border: 1px solid var(--separator); }
+  .rp-side { display: flex; gap: 8px; align-items: center; }
+  .rp-side.sheet-open { z-index: 320; }
+  .rp-search { flex: 1; margin-bottom: 0; min-width: 0; }
+  .rp-fbtn { display: inline-flex; }
+  /* 日期／舞台／議題：底部面板 */
+  .rp-sheet-ov { position: fixed; inset: 0; z-index: 310; background: rgba(20, 17, 13, .32); animation: rd-fade .2s var(--ease) both; }
+  [data-theme="dark"] .rp-sheet-ov { background: rgba(0, 0, 0, .55); }
+  .rp-filters {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 311; max-height: 82vh; overflow-y: auto; overscroll-behavior: contain;
+    padding: 8px 16px calc(env(safe-area-inset-bottom, 0px) + 16px); background: var(--surface);
+    border-radius: 16px 16px 0 0; box-shadow: var(--shadow-pop);
+    transform: translateY(100%); visibility: hidden;
+    transition: transform .3s var(--ease), visibility 0s linear .3s;
+  }
+  .rp-filters.open { transform: none; visibility: visible; transition: transform .3s var(--ease); }
+  .rp-sheet-h { display: flex; align-items: center; height: 48px; margin-bottom: 8px; border-bottom: 1px solid var(--hairline); }
+  .rp-sheet-h b { font-weight: 500; font-size: 16px; }
+  .rp-sheet-clr { margin-left: auto; border: none; background: none; font: inherit; font-size: 14px; color: var(--text);
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 8px 0; }
+  .fgroup { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fgroup + .fgroup { margin-top: 20px; }
+  .fgroup-h { flex: 0 0 100%; margin: 0 0 0 0; }
+  .fopt { width: auto; flex: 0 0 auto; height: 36px; padding: 0 12px; border: 1px solid var(--separator); }
   .fopt + .fopt { margin-top: 0; }
   .fopt.on { border-color: var(--text-strong); box-shadow: none; }
   .fopt .c { margin-left: 4px; }
-  .fgroup.topic { display: none; }
   .rp-reset { display: none; }
+  .rp-sheet-done { display: flex; width: 100%; justify-content: center; margin-top: 24px; }
   .rp-main { padding-top: 16px; }
   .ritem { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 20px 16px; }
   .ritem .when { line-height: 16px; display: flex; gap: 8px; align-items: baseline; }
@@ -3186,6 +3220,7 @@ const ICONS = {
   ext: <path d="M7 17 17 7M8 7h9v9" />,
   link: <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></>,
   chat: <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />,
+  filter: <path d="M4 6h16M7 12h10M10 18h4" />,
 };
 function Icon({ name, size }) {
   const st = size ? { width: size, height: size } : undefined;
@@ -3235,6 +3270,54 @@ const splitRecap = (md) => {
 const readerHtml = (md) => recapHtml(md).replace(/<ol start="(\d+)">/g, (_, n) => '<ol style="counter-reset: rb ' + (n - 1) + '">');
 const plain = (md) => md.replace(/\*\*/g, "").replace(/^#+\s*/gm, "");
 
+/* ---- 搜尋：回放內文是中文、講題是英文，常見詞讓中英互通 ----
+   每組裡任一個詞都算命中同一件事。英數短詞（≤4 字，例如 MAS、AI、SME）整字比對，
+   避免 MAS 順便比到 Mastercard、Temasek。 */
+const SEARCH_SYN = [
+  ["stablecoin", "stablecoins", "穩定幣"],
+  ["tokenization", "tokenisation", "tokenized", "tokenised", "tokenise", "tokenize", "代幣化"],
+  ["cbdc", "央行數位貨幣", "數位貨幣"],
+  ["agentic", "agent", "agents", "代理"],
+  ["payment", "payments", "支付", "付款"],
+  ["cross-border", "crossborder", "跨境"],
+  ["quantum", "量子"],
+  ["regulation", "regulator", "regulators", "regulatory", "監理", "監管"],
+  ["deposit", "deposits", "存款"],
+  ["fraud", "scam", "scams", "詐騙", "詐欺"],
+  ["digital asset", "digital assets", "數位資產"],
+  ["sandbox", "沙盒"],
+  ["talent", "人才"],
+  ["insurance", "保險"],
+  ["wealth", "財富"],
+  ["cybersecurity", "cyber", "資安"],
+  ["blockchain", "區塊鏈"],
+  ["identity", "身分", "身份"],
+  ["compliance", "合規", "法遵"],
+  ["sme", "smes", "中小企業"],
+  ["bank", "banks", "banking", "銀行"],
+  ["central bank", "央行"],
+  ["privacy", "隱私"],
+  ["infrastructure", "基礎設施"],
+  ["interoperability", "互通"],
+  ["remittance", "remittances", "匯款"],
+  ["climate", "氣候"],
+  ["sustainability", "sustainable", "esg", "永續"],
+];
+const SYN_OF = new Map();
+SEARCH_SYN.forEach((g) => g.forEach((w) => SYN_OF.set(w, g)));
+const escRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const termTest = (w) => {
+  if (/^[a-z0-9]{1,4}$/.test(w)) { const re = new RegExp("(^|[^a-z0-9])" + escRe(w) + "(?![a-z0-9])"); return (h) => re.test(h); }
+  return (h) => h.includes(w);
+};
+/* 把搜尋字串變成一個判斷函式：每個詞（空白分隔）都要命中，詞本身或它的同義詞都算 */
+const searchMatcher = (q) => {
+  const terms = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return null;
+  const tests = terms.map((t) => (SYN_OF.get(t) || [t]).map(termTest));
+  return (hay) => tests.every((alts) => alts.some((f) => f(hay)));
+};
+
 /* 回放資料：每場預先算好搜尋字串與結論，元件裡只做篩選 */
 let REPLAY = null;
 function replayData() {
@@ -3280,8 +3363,11 @@ function SiteHeader({ page, go, lang, setLang, dark, toggleDark, total }) {
       </nav>
       <div className="site-tools">
         <a className="team-entry" href="./team/">共編行事曆</a>
-        <button className="tool-btn" title={lang === "zh" ? "Show English labels" : "改用中文標籤"}
-          onClick={() => setLang(lang === "zh" ? "en" : "zh")}><span className="lang">{lang === "zh" ? "EN" : "中"}</span></button>
+        {/* 回放內容只有中文，語言切換只在完整議程分頁有意義 */}
+        {page === "agenda" && (
+          <button className="tool-btn" title={lang === "zh" ? "Show English labels" : "改用中文標籤"}
+            onClick={() => setLang(lang === "zh" ? "en" : "zh")}><span className="lang">{lang === "zh" ? "EN" : "中"}</span></button>
+        )}
         <button className="tool-btn" title={dark ? "淺色" : "深色"} aria-label={dark ? "切換淺色" : "切換深色"} onClick={toggleDark}>
           <Icon name={dark ? "sun" : "moon"} />
         </button>
@@ -3421,9 +3507,29 @@ function Reader({ it, list, lang, onClose, onGo }) {
   const idx = list.findIndex((x) => x.sid === it.sid);
   const prev = idx > 0 ? list[idx - 1] : null;
   const next = idx >= 0 && idx < list.length - 1 ? list[idx + 1] : null;
-  const scRef = useRef(null);
+  const scRef = useRef(null), boxRef = useRef(null), closeRef = useRef(null);
   const [toast, setToast] = useState("");
   useEffect(() => { if (scRef.current) scRef.current.scrollTop = 0; }, [it.sid]);
+  /* 打開時把焦點移進面板，關掉時還給原本的元素；Tab 只在面板裡循環 */
+  useEffect(() => {
+    const back = document.activeElement;
+    if (closeRef.current) closeRef.current.focus({ preventScroll: true });
+    const t0 = document.title;
+    return () => {
+      document.title = t0;
+      if (back && back.focus && document.contains(back)) back.focus({ preventScroll: true });
+    };
+  }, []);
+  useEffect(() => { document.title = it.s[6] + " · SFF 2026 回放筆記"; }, [it.sid]);
+  const trap = (e) => {
+    if (e.key !== "Tab" || !boxRef.current) return;
+    const f = [...boxRef.current.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')]
+      .filter((el) => el.offsetParent !== null);
+    if (!f.length) return;
+    const a = f[0], z = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+    else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+  };
   useEffect(() => {
     const k = (e) => {
       if (e.key === "Escape") onClose();
@@ -3443,9 +3549,9 @@ function Reader({ it, list, lang, onClose, onGo }) {
   return (
     <>
       <div className="reader-ov" onClick={onClose} />
-      <aside className="reader" role="dialog" aria-modal="true" aria-label={s[6]}>
+      <aside className="reader" role="dialog" aria-modal="true" aria-label={s[6]} ref={boxRef} onKeyDown={trap}>
         <div className="reader-bar">
-          <button className="tool-btn" onClick={onClose} aria-label="關閉"><Icon name="x" /></button>
+          <button className="tool-btn" ref={closeRef} onClick={onClose} aria-label="關閉"><Icon name="x" /></button>
           <span className="pos">{idx + 1} / {list.length}</span>
           <button className="tool-btn" disabled={!prev} onClick={() => prev && onGo(prev.sid)} aria-label="上一場"><Icon name="left" /></button>
           <button className="tool-btn" disabled={!next} onClick={() => next && onGo(next.sid)} aria-label="下一場"><Icon name="right" /></button>
@@ -3482,7 +3588,8 @@ function Reader({ it, list, lang, onClose, onGo }) {
   );
 }
 
-function ReplayPage({ route, go, lang, setLang, dark, toggleDark }) {
+function ReplayPage({ route, go, lang: _lang, setLang, dark, toggleDark }) {
+  const lang = "zh";   /* 回放頁的標籤一律中文（內容本身就是中文） */
   const R = useMemo(replayData, []);
   const [q, setQ] = useState("");
   const [day, setDay] = useState("");
@@ -3491,12 +3598,13 @@ function ReplayPage({ route, go, lang, setLang, dark, toggleDark }) {
   const listRef = useRef(null);
 
   const needle = q.trim().toLowerCase();
+  const hit = useMemo(() => searchMatcher(needle), [needle]);
   const pass = (it, skip) =>
     (skip === "day" || !day || it.s[0] === day) &&
     (skip === "stage" || !stage || it.s[1] === stage) &&
     (skip === "topic" || !topic || it.s[5] === topic) &&
-    (!needle || needle.split(/\s+/).every((w) => it.hay.includes(w)));
-  const list = useMemo(() => R.items.filter((it) => pass(it)), [R, needle, day, stage, topic]);
+    (!hit || hit(it.hay));
+  const list = useMemo(() => R.items.filter((it) => pass(it)), [R, hit, day, stage, topic]);
   const match = useMemo(() => new Set(list.map((it) => it.sid)), [list]);
   const opts = (skip, idx, keys, label) => {
     const base = R.items.filter((it) => pass(it, skip));
@@ -3506,7 +3614,16 @@ function ReplayPage({ route, go, lang, setLang, dark, toggleDark }) {
   const stageOpts = opts("stage", 1, R.stages, stageName);
   const topicOpts = opts("topic", 5, R.topics, (k) => D.TOPICS[k][lang === "zh" ? 0 : 1]);
   const filtered = !!(needle || day || stage || topic);
+  const nPicked = (day ? 1 : 0) + (stage ? 1 : 0) + (topic ? 1 : 0);
   const reset = () => { setQ(""); setDay(""); setStage(""); setTopic(""); };
+  /* 手機：日期／舞台／議題收進底部面板，頂部只留搜尋列 */
+  const [sheet, setSheet] = useState(false);
+  useEffect(() => {
+    if (!sheet) return;
+    const k = (e) => { if (e.key === "Escape") setSheet(false); };
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, [sheet]);
 
   const open = (sid) => {
     if (!route.sid) readerPushed = true;
@@ -3538,8 +3655,8 @@ function ReplayPage({ route, go, lang, setLang, dark, toggleDark }) {
   const first = R.items[0];
 
   return (
-    <div className={"rp" + (cur ? " locked" : "")}>
-      <SiteHeader page="replay" go={go} lang={lang} setLang={setLang} dark={dark} toggleDark={toggleDark} total={R.items.length} />
+    <div className={"rp" + (cur || sheet ? " locked" : "")}>
+      <SiteHeader page="replay" go={go} lang={_lang} setLang={setLang} dark={dark} toggleDark={toggleDark} total={R.items.length} />
       <div className="rp-wrap">
         <section className="rp-hero">
           <div>
@@ -3562,16 +3679,27 @@ function ReplayPage({ route, go, lang, setLang, dark, toggleDark }) {
 
       <div className="rp-wrap" ref={listRef}>
         <div className="rp-body">
-          <aside className="rp-side">
+          <aside className={"rp-side" + (sheet ? " sheet-open" : "")}>
             <div className="rp-search">
               <Icon name="search" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋講題、講者、關鍵字" aria-label="搜尋回放" />
               {q && <button className="clr" onClick={() => setQ("")} aria-label="清除搜尋"><Icon name="x" size={14} /></button>}
             </div>
-            <FilterGroup label="日期" opts={dayOpts} value={day} onPick={setDay} />
-            <FilterGroup label="舞台" opts={stageOpts} value={stage} onPick={setStage} />
-            <FilterGroup label="議題" cls="topic" opts={topicOpts} value={topic} onPick={setTopic} />
-            {filtered && <button className="rp-reset" onClick={reset}>清除所有條件</button>}
+            <button className={"rp-fbtn" + (nPicked ? " on" : "")} onClick={() => setSheet(true)} aria-haspopup="dialog">
+              <Icon name="filter" />篩選{nPicked ? <span className="c">{nPicked}</span> : null}
+            </button>
+            {sheet && <div className="rp-sheet-ov" onClick={() => setSheet(false)} />}
+            <div className={"rp-filters" + (sheet ? " open" : "")} role={sheet ? "dialog" : undefined} aria-label="篩選">
+              <div className="rp-sheet-h">
+                <b>篩選</b>
+                {nPicked > 0 && <button className="rp-sheet-clr" onClick={() => { setDay(""); setStage(""); setTopic(""); }}>清除</button>}
+              </div>
+              <FilterGroup label="日期" opts={dayOpts} value={day} onPick={setDay} />
+              <FilterGroup label="舞台" opts={stageOpts} value={stage} onPick={setStage} />
+              <FilterGroup label="議題" opts={topicOpts} value={topic} onPick={setTopic} />
+              {filtered && <button className="rp-reset" onClick={reset}>清除所有條件</button>}
+              <button className="btn btn-pri rp-sheet-done" onClick={() => setSheet(false)}>顯示 {list.length} 場</button>
+            </div>
           </aside>
 
           <main className="rp-main" ref={mainRef}>
