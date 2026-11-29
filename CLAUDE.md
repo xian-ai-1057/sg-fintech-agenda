@@ -190,10 +190,14 @@ EN/中文 synonyms (stablecoin ↔ 穩定幣, …) and short ASCII terms (≤4 c
 rather than special-casing a query. On mobile the filters live in a bottom sheet
 (`.rp-filters.open`, opened by `.rp-fbtn`). `Reader` traps Tab focus, restores focus on
 close and sets `document.title` per session. On desktop it is a centred dialog the user
-can resize from any edge or corner (`useReaderResize`: symmetric resize so it stays
-centred, size kept in `localStorage` `sff-reader-size`, double-click a handle to reset; font size stays fixed and `.reader-doc` has no max-width,
-so a wider window fits more text per line);
-on phones it is full-screen with no handles. `og-image.png` is the 1200×630 social
+can resize from any edge or corner; the font size stays fixed and `.reader-doc` has no
+max-width, so a wider window fits more text per line. On phones it is full-screen with no
+handles. Resizing is `useResizable(boxRef, storageKey, minW, minH)`: symmetric, so the
+dialog stays centred; size kept in `localStorage` (`sff-reader-size`); double-click a
+handle to reset. The agenda page's `Modal` uses the same hook (`sff-modal-size`) and is
+likewise centred on desktop (bottom sheet on phones, scrolling inside `.modal-body`).
+On phones `ReplayMap` starts collapsed (a toggle row) and, when expanded, is
+display-only — its ticks are too thin to tap. `og-image.png` is the 1200×630 social
 card referenced by the `og:`/`twitter:` meta tags; re-render it if the hero changes.
 
 Other runtime behaviour in `App`:
@@ -205,7 +209,10 @@ Other runtime behaviour in `App`:
 - `CalendarView` positions chips by **absolute minute-level offset**
   (`mins()` / `pxPerMin`), not CSS grid rows — this is deliberate so 5/10-minute
   sessions align precisely. `computeLanes` splits overlapping sessions in the
-  same column into side-by-side lanes.
+  same column into side-by-side lanes. Lane chips (`.nar`) widen to 220px on hover;
+  right-half lanes and every lane in the last column are anchored right so they grow
+  leftward and never widen the scroll area. `useMoreRight` shows a fade + "More stages"
+  button while the calendar can still scroll right.
 - **Persisted UI state** lives in `localStorage`: description language
   (`sff-lang`, `useLang`, defaults to English) and Tweaks settings (`useTweaks`).
 - Use the `accOf(code)` / `dayMeta(key)` helpers rather than indexing `ACCESS` /
