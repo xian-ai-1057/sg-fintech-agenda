@@ -160,11 +160,11 @@ transpiled in-browser. Organised as four scripts in order:
 Premium ◆); times are `"H:MM"` 24-hour. `window.SFF_DESC` maps
 `slug -> [English, 繁體中文]`; `_word_` markers render as `<em>`.
 
-**Always link with `s[10]`, never rebuild the URL.** The official site has used
+**Link with `officialUrl(s)`, never rebuild the URL.** The official site has used
 two URL shapes — `…/agenda/<slug>` (2025) and `…/agenda?session=<slug>` (2026) —
 so `U + slug` silently produces a broken link on the query-string form. `slugOf()`
-normalises both into a clean, percent-decoded key for `SFF_DESC`; `D.U` survives
-only as a fallback for rows with no `url`.
+normalises both into a clean, percent-decoded key for `SFF_DESC`. `officialUrl(s)`
+returns `s[10]` and falls back to `D.U + slug` only for rows with no `url`.
 
 **Async mount handshake**: the loader is async but the React block is
 `text/babel` (transpiled on DOMContentLoaded), so neither can assume it runs
@@ -328,6 +328,11 @@ hardcoded.
   If you find yourself pasting session rows into the HTML, that's the wrong file.
 - Don't modify `archive/2025/` — it's a frozen snapshot with a different
   (data-inlined) architecture.
+- `tests/test_conventions.py` enforces the rules that a check can catch: the
+  `archive/2025/` hash, `officialUrl` / `accOf` / `dayMeta` instead of raw
+  `D.U +` / `ACCESS[…]` / `DAYMETA[…]`, and no API key in `index.html`. When a
+  review correction repeats, add a check there (with a message that says how to
+  fix it) rather than another line here.
 - `agent/` and `index.html` are independent consumers of `agenda.csv`. Don't make
   one depend on the other at the file level, and keep `agent/`'s access to the CSV
   read-only. They meet over HTTP and nowhere else: `agent/` must not read, write or
