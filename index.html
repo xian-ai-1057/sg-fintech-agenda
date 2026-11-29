@@ -301,6 +301,14 @@ body {
    Calendar (grid) view
    ============================================================ */
 .scroll { flex: 1; overflow: auto; background: var(--surface); position: relative; }
+.scroll-wrap { flex: 1; min-height: 0; min-width: 0; position: relative; display: flex; flex-direction: column; }
+.scroll-fade { position: absolute; top: 0; right: 0; bottom: 0; width: 48px; pointer-events: none; z-index: 70;
+  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--surface) 92%, transparent)); }
+.scroll-more { position: absolute; right: 16px; bottom: 80px; z-index: 71;  /* 留位置給右下角的小幫手按鈕 */
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: var(--radius-pill);
+  border: 1px solid var(--separator-strong); background: var(--surface); color: var(--text-strong);
+  font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; box-shadow: var(--shadow-chip); }
+.scroll-more:hover { background: var(--surface-hover); }
 
 .cal { display: grid; position: relative; }
 
@@ -355,6 +363,8 @@ body {
   transition: box-shadow .14s ease, transform .14s ease;
   display: flex; flex-direction: column; gap: 1px;
 }
+/* 同時段重疊被分成窄條（.nar）時標題只剩「[...」，滑過時撐開到能讀完整標題 */
+.ev.nar:hover { min-width: 220px; }
 .ev:hover {
   height: auto; min-height: var(--h);
   z-index: 60; box-shadow: var(--shadow-chip);
@@ -450,22 +460,27 @@ body {
 .ov {
   position: fixed; inset: 0; z-index: 200;
   background: rgba(0,0,0,.32); backdrop-filter: blur(6px);
-  display: flex; align-items: flex-start; justify-content: center;
-  padding: 7vh 16px 40px; overflow-y: auto;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
   opacity: 0; pointer-events: none; transition: opacity .18s ease;
 }
 .ov.show { opacity: 1; pointer-events: auto; }
+/* 畫面中央、可拖拉調整大小（--rw / --rh 由 useResizable 設定）。捲動在 .modal-body，把手與 × 才不會跟著捲走 */
 .modal {
-  width: 100%; max-width: 540px; background: var(--surface);
+  width: var(--rw, min(540px, 100%)); height: var(--rh, auto);
+  max-width: calc(100vw - 32px); max-height: calc(100vh - 32px);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface);
   border-radius: var(--radius-card); box-shadow: var(--shadow-pop);
   border-top: 4px solid var(--c);
-  padding: 26px 26px 24px; position: relative;
+  position: relative;
   transform: translateY(10px) scale(.98); transition: transform .2s cubic-bezier(.2,.7,.2,1);
 }
+.modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 26px 26px 24px; }
 .ov.show .modal { transform: none; }
 .modal-grab { display: none; }
 .modal .x {
-  position: absolute; top: 16px; right: 16px; width: 28px; height: 28px;
+  position: absolute; z-index: 3; top: 16px; right: 16px; width: 28px; height: 28px;
   border: none; border-radius: 50%; background: var(--surface-hover);
   color: var(--text-soft); font-size: 16px; cursor: pointer; display: grid; place-items: center;
 }
@@ -689,12 +704,12 @@ body {
 @media (max-width: 720px) {
   .ov { align-items: flex-end; padding: 0; backdrop-filter: blur(4px); }
   .modal {
-    max-width: none; width: 100%;
+    max-width: none; width: 100%; height: auto;
     border-radius: 20px 20px 0 0; border-top-width: 4px;
-    padding: 26px 20px calc(env(safe-area-inset-bottom, 0px) + 24px);
-    max-height: 90vh; overflow-y: auto; overscroll-behavior: contain;
+    max-height: 90vh;
     transform: translateY(100%);
   }
+  .modal-body { padding: 26px 20px calc(env(safe-area-inset-bottom, 0px) + 24px); }
   .ov.show .modal { transform: none; }
   .modal-grab { display: block; width: 38px; height: 5px; border-radius: 3px;
     background: var(--separator-strong); margin: 2px auto 10px; }
@@ -948,6 +963,7 @@ html[data-selfhost="true"] .team-entry-mobile { display: block; padding: 8px 16p
 @keyframes rp-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .rp-kicker { font-family: var(--mono); font-size: 12px; color: var(--text-soft); margin-bottom: 20px; }
 .rp-kicker i { font-style: normal; color: var(--text-strong); }
+.rp-kicker span { white-space: nowrap; }  /* 手機換行時不把「活動已結束」拆成兩行 */
 .rp-h1 {
   font-family: var(--serif); font-weight: 600; font-size: 44px; line-height: 1.3;
   letter-spacing: 0; color: var(--text-strong); margin: 0 0 20px;
@@ -1004,13 +1020,19 @@ html[data-selfhost="true"] .team-entry-mobile { display: block; padding: 8px 16p
 }
 .rmap-hit { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; align-items: baseline;
   width: 100%; padding: 0; border: none; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-.rmap-hit .o { grid-column: 2; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 13px; font-weight: 500;
-  color: var(--text-strong); text-decoration: underline; text-decoration-color: var(--pen); text-underline-offset: 4px; }
 .rmap-cap .t { font-family: var(--mono); font-size: 12px; color: var(--text-soft); white-space: nowrap; }
 .rmap-cap .n { font-size: 14px; font-weight: 500; color: var(--text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rmap-cap .l { grid-column: 2; font-size: 13px; color: var(--text); line-height: 1.6;
   display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .rmap-cap .idle { grid-column: 1 / -1; font-size: 13px; color: var(--text-soft); }
+/* 手機版的收合標題列；桌機不會渲染 */
+.rmap-toggle { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 0; border: none; background: none;
+  font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.rmap-toggle .rmap-hint { flex: 1; }
+.rmap-toggle .ico { align-self: center; color: var(--text-soft); transition: transform .2s var(--ease); }
+.rmap.open .rmap-toggle .ico { transform: rotate(180deg); }
+.rmap-sub { margin: 8px 0 16px; line-height: 1.6; }
+.rmap-cell.ro { cursor: default; }
 
 /* ---------- 篩選側欄＋清單 ---------- */
 .rp-body { display: grid; grid-template-columns: 256px minmax(0, 1fr); gap: 48px; padding: 0 0 96px; border-top: 1px solid var(--hairline); }
@@ -1089,18 +1111,39 @@ html[data-selfhost="true"] .team-entry-mobile { display: block; padding: 8px 16p
 .rp-foot { border-top: 1px solid var(--hairline); padding: 32px 0 48px; font-size: 13px; line-height: 1.8; color: var(--text-soft); }
 .rp-foot a { color: var(--text); }
 
-/* ---------- 閱讀面板 ---------- */
+/* ---------- 閱讀視窗（畫面中央彈出，可拖拉邊角調整大小） ---------- */
 .reader-ov { position: fixed; inset: 0; z-index: 300; background: rgba(20, 17, 13, .32);
   animation: rd-fade .22s var(--ease) both; }
 [data-theme="dark"] .reader-ov { background: rgba(0, 0, 0, .55); }
 @keyframes rd-fade { from { opacity: 0; } to { opacity: 1; } }
+/* inset: 0 + margin: auto 置中，不用 transform，動畫才能自由用 transform。
+   --rw / --rh 是使用者拖拉後的尺寸（Reader 設在 style 上）；max-* 讓舊尺寸在小視窗裡不會溢出 */
 .reader {
-  position: fixed; top: 0; right: 0; bottom: 0; z-index: 301;
-  width: min(760px, 100vw); display: flex; flex-direction: column;
-  background: var(--surface); border-left: 1px solid var(--hairline); box-shadow: var(--shadow-pop);
-  animation: rd-in .36s var(--ease) both;
+  position: fixed; inset: 0; margin: auto; z-index: 301;
+  width: var(--rw, min(800px, calc(100vw - 48px)));
+  height: var(--rh, min(900px, calc(100vh - 64px)));
+  max-width: calc(100vw - 32px); max-height: calc(100vh - 32px);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-card);
+  box-shadow: var(--shadow-pop);
+  animation: rd-in .28s var(--ease) both;
 }
-@keyframes rd-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rd-in { from { transform: translateY(12px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+/* 八個拖拉把手：四邊 + 四角。右下角畫出斜線提示 */
+.rz { position: absolute; z-index: 2; touch-action: none; }
+.rz-n, .rz-s { left: 16px; right: 16px; height: 8px; cursor: ns-resize; }
+.rz-n { top: 0; } .rz-s { bottom: 0; }
+.rz-e, .rz-w { top: 16px; bottom: 16px; width: 8px; cursor: ew-resize; }
+.rz-e { right: 0; } .rz-w { left: 0; }
+.rz-ne, .rz-nw, .rz-se, .rz-sw { width: 18px; height: 18px; }
+.rz-ne { top: 0; right: 0; cursor: nesw-resize; } .rz-sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.rz-nw { top: 0; left: 0; cursor: nwse-resize; } .rz-se { bottom: 0; right: 0; cursor: nwse-resize; }
+.rz-se::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 10px; height: 10px;
+  background: linear-gradient(135deg, transparent 45%, var(--text-faint) 45%, var(--text-faint) 52%, transparent 52%,
+    transparent 70%, var(--text-faint) 70%, var(--text-faint) 77%, transparent 77%); opacity: .8; }
+body.rz-drag, body.rz-drag * { user-select: none !important; }
+body.rz-drag-ns * { cursor: ns-resize !important; } body.rz-drag-ew * { cursor: ew-resize !important; }
+body.rz-drag-nesw * { cursor: nesw-resize !important; } body.rz-drag-nwse * { cursor: nwse-resize !important; }
 .reader-bar {
   flex: 0 0 auto; display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 16px;
   border-bottom: 1px solid var(--hairline);
@@ -1108,7 +1151,8 @@ html[data-selfhost="true"] .team-entry-mobile { display: block; padding: 8px 16p
 .reader-bar .pos { font-family: var(--mono); font-size: 12px; color: var(--text-soft); margin: 0 8px; }
 .reader-bar .sp { flex: 1; }
 .reader-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
-.reader-doc { padding: 40px 48px 64px; max-width: 680px; }
+/* 不設 max-width：字級固定，視窗拉寬時內文跟著變寬，一行容納更多字 */
+.reader-doc { padding: 40px 48px 64px; }
 .reader-doc .meta { font-family: var(--mono); font-size: 12px; color: var(--text-soft); line-height: 1.8; }
 .reader-doc .meta i { font-style: normal; color: var(--text); }
 .reader-doc h1 { font-size: 26px; font-weight: 500; line-height: 1.4; margin: 12px 0 12px; text-wrap: pretty; }
@@ -1157,7 +1201,7 @@ html[data-selfhost="true"] .team-entry-mobile { display: block; padding: 8px 16p
 .rtag { font-size: 11px !important; font-weight: 500 !important; color: var(--text) !important;
   background: var(--surface-hover) !important; border: none !important; border-radius: 4px !important; }
 .agenda-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.modal .go-read { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 14px; font-weight: 500;
+.modal .go-read { display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 14px; font-size: 14px; font-weight: 500;
   color: var(--text-strong); text-decoration: underline; text-decoration-color: var(--pen); text-underline-offset: 4px; background: none; border: none; cursor: pointer; padding: 0; font-family: inherit; }
 
 /* ---------- 窄螢幕 ---------- */
@@ -1187,7 +1231,6 @@ html[data-selfhost="true"] .team-entry-mobile { display: block; padding: 8px 16p
   .rmap-sl, .rmap-cell { height: 32px; }
   .rmap-sl { font-size: 12px; }
   .rtick { top: 7px; height: 18px; }
-  .rmap-cap { min-height: 72px; }
 
   .rp-body { display: block; border-top: none; }
   .rp-side { position: sticky; top: 56px; z-index: 40; max-height: none; overflow: visible; padding: 12px 16px;
@@ -1228,7 +1271,9 @@ html[data-selfhost="true"] .team-entry-mobile { display: block; padding: 8px 16p
   .ritem .ttl { font-size: 17px; }
   .dgroup-h h2 { font-size: 21px; }
 
-  .reader { width: 100vw; border-left: none; }
+  /* 手機：全螢幕，不提供拖拉調整 */
+  .reader { width: auto; height: auto; max-width: none; max-height: none; border: none; border-radius: 0; }
+  .rz { display: none; }
   .reader-bar { padding: 0 8px; }
   .reader-doc { padding: 24px 20px 48px; }
   .reader-doc h1 { font-size: 22px; }
@@ -2522,7 +2567,7 @@ const scoreSession = (s, qInfo) => {
   return score;
 };
 
-/* 推薦：對全部 5 天場次評分，回傳前 N 名 */
+/* 推薦：對全部場次評分，回傳前 N 名 */
 const recommend = (query, N = 6) => {
   const base = botTokens(query);
   if (!base.raw) return { items: [], topicHits: [] };
@@ -2545,7 +2590,7 @@ const BOT_T = {
     sub: "Tell me a topic, I'll suggest sessions",
     placeholder: "e.g. AI, payments, sustainability…",
     send: "Send",
-    greet: "Hi! What topics interest you? Type something like “AI”, “crypto”, “payments” or “sustainability” and I'll recommend sessions across all 5 days.",
+    greet: (n) => `Hi! What topics interest you? Type something like “AI”, “crypto”, “payments” or “sustainability” and I'll recommend sessions across all ${n} days.`,
     emptyHint: "Type a topic or keyword and I'll find matching sessions.",
     noMatch: "I couldn't find a strong match. Try browsing one of these tracks:",
     generic: (n) => `Here ${n === 1 ? "is 1 session" : "are " + n + " sessions"} that might fit:`,
@@ -2571,7 +2616,7 @@ const BOT_T = {
     sub: "說個主題，我幫你推薦場次",
     placeholder: "例如：AI、支付、永續…",
     send: "送出",
-    greet: "嗨！你對哪些主題有興趣？輸入像「AI」「區塊鏈」「支付」或「永續」之類的關鍵字，我會從全部 5 天的議程裡幫你推薦相關場次。",
+    greet: (n) => `嗨！你對哪些主題有興趣？輸入像「AI」「區塊鏈」「支付」或「永續」之類的關鍵字，我會從全部 ${n} 天的議程裡幫你推薦相關場次。`,
     emptyHint: "輸入一個主題或關鍵字，我就幫你找相關場次。",
     noMatch: "找不到很合適的場次，試試瀏覽這些主題：",
     generic: (n) => `為你推薦這 ${n} 場可能相關的議程：`,
@@ -2739,15 +2784,19 @@ function computeLanes(evs) {
 }
 
 /* ============================================================ */
-function EventChip({ s, lane, lanes, top, h, compact, onSelect }) {
+function EventChip({ s, lane, lanes, top, h, compact, last, onSelect }) {
   const lines = Math.max(1, Math.min(6, Math.floor((h - 16) / 15)));
   const mk = accOf(s[4]).mk;
+  /* 窄條滑過時會撐寬：右半邊的條（以及最後一欄的每一條）靠右對齊往左長，才不會超出日曆右緣 */
+  const fromRight = lanes > 1 && (last || lane >= lanes / 2);
   return (
     <div
-      className={"ev tk-" + s[5] + (compact ? " cmp" : "")}
+      className={"ev tk-" + s[5] + (compact ? " cmp" : "") + (lanes > 1 ? " nar" : "")}
       style={{
         top: top + "px",
-        left: `calc(${(lane / lanes) * 100}% + 2px)`,
+        ...(fromRight
+          ? { right: `calc(${((lanes - lane - 1) / lanes) * 100}% + 2px)` }
+          : { left: `calc(${(lane / lanes) * 100}% + 2px)` }),
         width: `calc(${100 / lanes}% - 4px)`,
         "--h": h + "px",
         "--lines": lines,
@@ -2781,7 +2830,25 @@ function layoutColumn(evs, laneOf, dayStart, pxPerMin, minH, compactMax) {
   return { placed: out, ticks, bottom: Math.max(0, ...out.map((p) => p.top + p.h)) };
 }
 
+/* 日曆欄位比畫面寬時，右側淡出並放一顆「更多舞台」按鈕，提示還能往右捲 */
+function useMoreRight(deps) {
+  const ref = useRef(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const check = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    check();
+    el.addEventListener("scroll", check, { passive: true });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(check) : null;
+    if (ro) { ro.observe(el); if (el.firstElementChild) ro.observe(el.firstElementChild); }
+    return () => { el.removeEventListener("scroll", check); if (ro) ro.disconnect(); };
+  }, deps);
+  const step = () => { const el = ref.current; if (el) el.scrollBy({ left: Math.round(el.clientWidth * 0.8), behavior: "smooth" }); };
+  return { ref, more, step };
+}
+
 function CalendarView({ day, sessions, hourHeight, colWidth, quarterLines, compactMax, onSelect }) {
+  const mr = useMoreRight([day, sessions, colWidth]);
   const pxPerMin = hourHeight / 60;
   const minH = Math.max(28, hourHeight * 0.3);
 
@@ -2816,7 +2883,8 @@ function CalendarView({ day, sessions, hourHeight, colWidth, quarterLines, compa
   const tpl = `var(--gutter-w) repeat(${n}, minmax(${colWidth}px, 1fr))`;
 
   return (
-    <div className="scroll">
+    <div className="scroll-wrap">
+    <div className="scroll" ref={mr.ref}>
       <div className="cal" style={{ gridTemplateColumns: tpl }}>
         <div className="corner" style={{ gridColumn: 1, gridRow: 1 }} />
         {used.map(([k, name], i) => (
@@ -2842,13 +2910,16 @@ function CalendarView({ day, sessions, hourHeight, colWidth, quarterLines, compa
                 <div className={"tick tk-" + t.track} key={"t" + t.id} style={{ top: t.top + "px" }} />
               ))}
               {placed.map((p) => (
-                <EventChip key={p.s[7]} s={p.s} lane={p.lane} lanes={count}
+                <EventChip key={p.s[7]} s={p.s} lane={p.lane} lanes={count} last={i === n - 1}
                   top={p.top} h={p.h} compact={p.compact} onSelect={onSelect} />
               ))}
             </div>
           );
         })}
       </div>
+    </div>
+    {mr.more && <div className="scroll-fade" aria-hidden="true" />}
+    {mr.more && <button className="scroll-more" onClick={mr.step}>更多舞台 More stages <span aria-hidden="true">→</span></button>}
     </div>
   );
 }
@@ -2919,6 +2990,8 @@ function Modal({ s, onClose, lang }) {
   const [showAll, setShowAll] = useState(false);
   useEffect(() => { setShowAll(false); }, [s]);
   const drag = useSwipeDismiss(onClose);
+  const boxRef = useRef(null);
+  const rz = useResizable(boxRef, "sff-modal-size", 380, 280);
   if (!s) return <div className="ov" />;
   const dm = dayMeta(s[0]);
   const stage = s[9] || "Insights Forum";
@@ -2932,9 +3005,12 @@ function Modal({ s, onClose, lang }) {
   const paras = desc.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
   return (
     <div className={"ov show"} onClick={(e) => { if (e.target.classList.contains("ov")) onClose(); }}>
-      <div className={"modal tk-" + s[5]} ref={drag.ref} style={drag.style} {...drag.handlers}>
+      <div className={"modal tk-" + s[5]} ref={boxRef} role="dialog" aria-modal="true" aria-label={s[6]}
+        style={{ ...rz.style, ...drag.style }} {...drag.handlers}>
+        {rz.handles}
+        <button className="x" onClick={onClose} aria-label="Close">×</button>
+        <div className="modal-body" ref={drag.ref}>
         <div className="modal-grab" />
-        <button className="x" onClick={onClose}>×</button>
         <span className="mtrack"><span className="dot" />{tp[1]} · {tp[0]}</span>
         <h2>{s[6]}</h2>
         <div className="badges">
@@ -2977,6 +3053,7 @@ function Modal({ s, onClose, lang }) {
           </div>
         )}
         <a className="ext" href={s[10] || D.U + s[7]} target="_blank" rel="noreferrer">官方場次頁面 Official page ↗</a>
+        </div>
       </div>
     </div>
   );
@@ -3221,6 +3298,7 @@ const ICONS = {
   link: <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></>,
   chat: <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />,
   filter: <path d="M4 6h16M7 12h10M10 18h4" />,
+  down: <path d="m6 9 6 6 6-6" />,
 };
 function Icon({ name, size }) {
   const st = size ? { width: size, height: size } : undefined;
@@ -3388,6 +3466,8 @@ function ReplayMap({ R, match, onOpen }) {
   const cell = (dk, st) => R.items.filter((it) => it.s[0] === dk && it.s[1] === st);
   const hit = hot && R.bySid.get(hot);
   const stacked = useMediaQuery("(max-width: 720px)");
+  /* 手機：地圖預設收起，讓場次列表早點出現；展開後只當圖看，不能點（刻度太細，手指點不準） */
+  const [open, setOpen] = useState(false);
   const dayHead = (dk) => (
     <div className="rmap-dh" key={"h" + dk}><b>{dayShort(dk)}</b><span>{R.items.filter((it) => it.s[0] === dk).length} 場</span></div>
   );
@@ -3406,6 +3486,14 @@ function ReplayMap({ R, match, onOpen }) {
   };
   const cellEl = (dk, st) => {
     const arr = cell(dk, st);
+    if (stacked) return (
+      <div className="rmap-cell ro" key={dk + st} style={{ "--noon": pct(12 * 60) }} aria-hidden="true">
+        {arr.map((it) => (
+          <span key={it.sid} className={"rtick" + (match.has(it.sid) ? "" : " dim")}
+            style={{ left: pct(mins(it.s[2])), width: "calc(" + ((durMin(it.s) / span) * 100) + "% - 2px)" }} />
+        ))}
+      </div>
+    );
     return (
       <div className="rmap-cell" key={dk + st} style={{ "--noon": pct(12 * 60) }}
         onPointerMove={(e) => { if (e.pointerType === "mouse") { const it = nearest(e, arr); setHot(it ? it.sid : null); } }}
@@ -3428,34 +3516,47 @@ function ReplayMap({ R, match, onOpen }) {
   const axis = (dk) => (
     <div className="rmap-axis" key={"a" + dk}>{hours.map((h) => <span key={h} style={{ left: pct(h) }}>{pad2(h / 60)}</span>)}</div>
   );
+  if (stacked) return (
+    <section className={"rmap" + (open ? " open" : "")} aria-label="回放地圖">
+      <button className="rmap-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="rmap-title">回放地圖</span>
+        <span className="rmap-hint">{R.days.length} 天 · {R.items.length} 場</span>
+        <Icon name="down" size={16} />
+      </button>
+      {open && (
+        <>
+          <p className="rmap-hint rmap-sub">每一條是一場演講，長度就是時長；搜尋或篩選時，不符合的會變淡。</p>
+          <div className="rmap-grid" style={{ "--days": 1 }}>
+            {R.days.map((dk) => (
+              <React.Fragment key={dk}>
+                {dayHead(dk)}
+                {R.stages.map((st) => <React.Fragment key={st}><div className="rmap-sl">{stageName(st)}</div>{cellEl(dk, st)}</React.Fragment>)}
+                <div />{axis(dk)}
+              </React.Fragment>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
   return (
     <section className="rmap" aria-label="回放地圖" onPointerLeave={(e) => { if (e.pointerType === "mouse") setHot(null); }}>
       <div className="rmap-head">
         <h2 className="rmap-title">回放地圖</h2>
         <span className="rmap-hint">每一條是一場演講，長度就是時長</span>
       </div>
-      {/* 桌機：天是欄、舞台是列。手機：一天一段，往下排 */}
-      <div className="rmap-grid" style={{ "--days": stacked ? 1 : R.days.length }}>
-        {stacked ? R.days.map((dk) => (
-          <React.Fragment key={dk}>
-            {dayHead(dk)}
-            {R.stages.map((st) => <React.Fragment key={st}><div className="rmap-sl">{stageName(st)}</div>{cellEl(dk, st)}</React.Fragment>)}
-            <div />{axis(dk)}
+      {/* 桌機：天是欄、舞台是列（手機版見上方，一天一段往下排） */}
+      <div className="rmap-grid" style={{ "--days": R.days.length }}>
+        <div className="rmap-corner" />
+        {R.days.map(dayHead)}
+        {R.stages.map((st) => (
+          <React.Fragment key={st}>
+            <div className="rmap-sl">{stageName(st)}</div>
+            {R.days.map((dk) => cellEl(dk, st))}
           </React.Fragment>
-        )) : (
-          <>
-            <div className="rmap-corner" />
-            {R.days.map(dayHead)}
-            {R.stages.map((st) => (
-              <React.Fragment key={st}>
-                <div className="rmap-sl">{stageName(st)}</div>
-                {R.days.map((dk) => cellEl(dk, st))}
-              </React.Fragment>
-            ))}
-            <div />
-            {R.days.map(axis)}
-          </>
-        )}
+        ))}
+        <div />
+        {R.days.map(axis)}
       </div>
       <div className="rmap-cap" aria-live="polite">
         {hit ? (
@@ -3463,9 +3564,8 @@ function ReplayMap({ R, match, onOpen }) {
             <span className="t">{dayShort(hit.s[0])} {clock(hit.s[2])}</span>
             <span className="n">{hit.s[6]}</span>
             <span className="l">{plain(hit.lead)}</span>
-            {stacked && <span className="o">點這裡閱讀這一場<Icon name="right" size={14} /></span>}
           </button>
-        ) : <span className="idle">{stacked ? "點一下時間軸預覽那一場，再點一次就打開" : "滑過時間軸預覽，點一下就打開那一場的重點"}</span>}
+        ) : <span className="idle">滑過時間軸預覽，點一下就打開那一場的重點</span>}
       </div>
     </section>
   );
@@ -3502,13 +3602,68 @@ function ReplayItem({ it, lang, onOpen }) {
   );
 }
 
-/* ---- 閱讀面板 ---- */
+/* ---- 置中彈窗的尺寸：拖拉把手調整，記在 localStorage（key），雙擊把手還原預設。
+   回放的閱讀視窗（sff-reader-size）與議程頁的場次彈窗（sff-modal-size）共用 ---- */
+const RZ_DIRS = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
+function loadSize(key, minW, minH) {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) || "null");
+    if (v && v.w >= minW && v.h >= minH) return { w: v.w, h: v.h };
+  } catch (e) {}
+  return null;
+}
+function useResizable(boxRef, key, minW, minH) {
+  const [size, setSize] = useState(() => loadSize(key, minW, minH));
+  const sizeRef = useRef(size);
+  sizeRef.current = size;
+  const start = (dir) => (e) => {
+    if (e.button !== 0 || !boxRef.current) return;
+    e.preventDefault();
+    const r = boxRef.current.getBoundingClientRect();
+    const x0 = e.clientX, y0 = e.clientY, w0 = r.width, h0 = r.height;
+    /* 視窗置中，所以拖一邊時兩邊一起長：寬高變化取位移的兩倍，把手才會跟著游標走 */
+    const sx = dir.includes("e") ? 1 : dir.includes("w") ? -1 : 0;
+    const sy = dir.includes("s") ? 1 : dir.includes("n") ? -1 : 0;
+    const cur = sx && sy ? (sx === sy ? "nwse" : "nesw") : sx ? "ew" : "ns";
+    const el = e.currentTarget;
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    document.body.classList.add("rz-drag", "rz-drag-" + cur);
+    const move = (ev) => {
+      const maxW = window.innerWidth - 32, maxH = window.innerHeight - 32;
+      const w = sx ? Math.round(Math.min(maxW, Math.max(minW, w0 + 2 * sx * (ev.clientX - x0)))) : w0;
+      const h = sy ? Math.round(Math.min(maxH, Math.max(minH, h0 + 2 * sy * (ev.clientY - y0)))) : h0;
+      setSize({ w, h });
+    };
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      document.body.classList.remove("rz-drag", "rz-drag-" + cur);
+      try { if (sizeRef.current) localStorage.setItem(key, JSON.stringify(sizeRef.current)); } catch (err) {}
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  };
+  const reset = () => {
+    setSize(null);
+    try { localStorage.removeItem(key); } catch (e) {}
+  };
+  const style = size ? { "--rw": size.w + "px", "--rh": size.h + "px" } : undefined;
+  const handles = RZ_DIRS.map((d) => (
+    <div key={d} className={"rz rz-" + d} aria-hidden="true" title="拖拉調整大小，雙擊還原" onPointerDown={start(d)} onDoubleClick={reset} />
+  ));
+  return { style, handles };
+}
+
+/* ---- 閱讀視窗 ---- */
 function Reader({ it, list, lang, onClose, onGo }) {
   const idx = list.findIndex((x) => x.sid === it.sid);
   const prev = idx > 0 ? list[idx - 1] : null;
   const next = idx >= 0 && idx < list.length - 1 ? list[idx + 1] : null;
   const scRef = useRef(null), boxRef = useRef(null), closeRef = useRef(null);
   const [toast, setToast] = useState("");
+  const rz = useResizable(boxRef, "sff-reader-size", 420, 320);
   useEffect(() => { if (scRef.current) scRef.current.scrollTop = 0; }, [it.sid]);
   /* 打開時把焦點移進面板，關掉時還給原本的元素；Tab 只在面板裡循環 */
   useEffect(() => {
@@ -3549,7 +3704,8 @@ function Reader({ it, list, lang, onClose, onGo }) {
   return (
     <>
       <div className="reader-ov" onClick={onClose} />
-      <aside className="reader" role="dialog" aria-modal="true" aria-label={s[6]} ref={boxRef} onKeyDown={trap}>
+      <aside className="reader" role="dialog" aria-modal="true" aria-label={s[6]} ref={boxRef} onKeyDown={trap} style={rz.style}>
+        {rz.handles}
         <div className="reader-bar">
           <button className="tool-btn" ref={closeRef} onClick={onClose} aria-label="關閉"><Icon name="x" /></button>
           <span className="pos">{idx + 1} / {list.length}</span>
@@ -3660,7 +3816,7 @@ function ReplayPage({ route, go, lang: _lang, setLang, dark, toggleDark }) {
       <div className="rp-wrap">
         <section className="rp-hero">
           <div>
-            <div className="rp-kicker"><i>Singapore FinTech Festival 2026</i> · 11/18–11/20 · 活動已結束</div>
+            <div className="rp-kicker"><i>Singapore FinTech Festival 2026</i> · <span>11/18–11/20</span> · <span>活動已結束</span></div>
             <h1 className="rp-h1">{R.items.length} 場演講，<br />每一場的結論與重點</h1>
             <p className="rp-sub">Festival、Policy、FutureMatters、Frontier 四個主舞台的官方回放，整理成繁體中文。每場先給一句話結論，再列出講者談到的重點。沒到現場，或想回頭複習某一場，從這裡開始讀。</p>
             <div className="rp-figs">
@@ -3891,7 +4047,7 @@ function ChatBot({ open, mobile, docked, width, lang, onClose, onSelect }) {
 
   const renderMsg = (m, i) => {
     if (m.role === "user") return <div className="bot-msg user" key={i}>{m.text}</div>;
-    if (m.kind === "greet") return <div className="bot-msg bot" key={i}>{aiMode ? T.aiGreet : T.greet}</div>;
+    if (m.kind === "greet") return <div className="bot-msg bot" key={i}>{aiMode ? T.aiGreet : T.greet(D.DAYS.length)}</div>;
     if (m.kind === "hint") return <div className="bot-msg bot" key={i}>{T.emptyHint}</div>;
     if (m.kind === "typing") return (
       <div className="bot-msg bot" key={i}>
