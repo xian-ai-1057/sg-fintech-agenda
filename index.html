@@ -948,6 +948,7 @@ html[data-selfhost="true"] .team-entry-mobile { display: block; padding: 8px 16p
 @keyframes rp-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .rp-kicker { font-family: var(--mono); font-size: 12px; color: var(--text-soft); margin-bottom: 20px; }
 .rp-kicker i { font-style: normal; color: var(--text-strong); }
+.rp-kicker span { white-space: nowrap; }  /* 手機換行時不把「活動已結束」拆成兩行 */
 .rp-h1 {
   font-family: var(--serif); font-weight: 600; font-size: 44px; line-height: 1.3;
   letter-spacing: 0; color: var(--text-strong); margin: 0 0 20px;
@@ -1179,7 +1180,7 @@ body.rz-drag-nesw * { cursor: nesw-resize !important; } body.rz-drag-nwse * { cu
 .rtag { font-size: 11px !important; font-weight: 500 !important; color: var(--text) !important;
   background: var(--surface-hover) !important; border: none !important; border-radius: 4px !important; }
 .agenda-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.modal .go-read { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 14px; font-weight: 500;
+.modal .go-read { display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 14px; font-size: 14px; font-weight: 500;
   color: var(--text-strong); text-decoration: underline; text-decoration-color: var(--pen); text-underline-offset: 4px; background: none; border: none; cursor: pointer; padding: 0; font-family: inherit; }
 
 /* ---------- 窄螢幕 ---------- */
@@ -2546,7 +2547,7 @@ const scoreSession = (s, qInfo) => {
   return score;
 };
 
-/* 推薦：對全部 5 天場次評分，回傳前 N 名 */
+/* 推薦：對全部場次評分，回傳前 N 名 */
 const recommend = (query, N = 6) => {
   const base = botTokens(query);
   if (!base.raw) return { items: [], topicHits: [] };
@@ -2569,7 +2570,7 @@ const BOT_T = {
     sub: "Tell me a topic, I'll suggest sessions",
     placeholder: "e.g. AI, payments, sustainability…",
     send: "Send",
-    greet: "Hi! What topics interest you? Type something like “AI”, “crypto”, “payments” or “sustainability” and I'll recommend sessions across all 5 days.",
+    greet: (n) => `Hi! What topics interest you? Type something like “AI”, “crypto”, “payments” or “sustainability” and I'll recommend sessions across all ${n} days.`,
     emptyHint: "Type a topic or keyword and I'll find matching sessions.",
     noMatch: "I couldn't find a strong match. Try browsing one of these tracks:",
     generic: (n) => `Here ${n === 1 ? "is 1 session" : "are " + n + " sessions"} that might fit:`,
@@ -2595,7 +2596,7 @@ const BOT_T = {
     sub: "說個主題，我幫你推薦場次",
     placeholder: "例如：AI、支付、永續…",
     send: "送出",
-    greet: "嗨！你對哪些主題有興趣？輸入像「AI」「區塊鏈」「支付」或「永續」之類的關鍵字，我會從全部 5 天的議程裡幫你推薦相關場次。",
+    greet: (n) => `嗨！你對哪些主題有興趣？輸入像「AI」「區塊鏈」「支付」或「永續」之類的關鍵字，我會從全部 ${n} 天的議程裡幫你推薦相關場次。`,
     emptyHint: "輸入一個主題或關鍵字，我就幫你找相關場次。",
     noMatch: "找不到很合適的場次，試試瀏覽這些主題：",
     generic: (n) => `為你推薦這 ${n} 場可能相關的議程：`,
@@ -3739,7 +3740,7 @@ function ReplayPage({ route, go, lang: _lang, setLang, dark, toggleDark }) {
       <div className="rp-wrap">
         <section className="rp-hero">
           <div>
-            <div className="rp-kicker"><i>Singapore FinTech Festival 2026</i> · 11/18–11/20 · 活動已結束</div>
+            <div className="rp-kicker"><i>Singapore FinTech Festival 2026</i> · <span>11/18–11/20</span> · <span>活動已結束</span></div>
             <h1 className="rp-h1">{R.items.length} 場演講，<br />每一場的結論與重點</h1>
             <p className="rp-sub">Festival、Policy、FutureMatters、Frontier 四個主舞台的官方回放，整理成繁體中文。每場先給一句話結論，再列出講者談到的重點。沒到現場，或想回頭複習某一場，從這裡開始讀。</p>
             <div className="rp-figs">
@@ -3970,7 +3971,7 @@ function ChatBot({ open, mobile, docked, width, lang, onClose, onSelect }) {
 
   const renderMsg = (m, i) => {
     if (m.role === "user") return <div className="bot-msg user" key={i}>{m.text}</div>;
-    if (m.kind === "greet") return <div className="bot-msg bot" key={i}>{aiMode ? T.aiGreet : T.greet}</div>;
+    if (m.kind === "greet") return <div className="bot-msg bot" key={i}>{aiMode ? T.aiGreet : T.greet(D.DAYS.length)}</div>;
     if (m.kind === "hint") return <div className="bot-msg bot" key={i}>{T.emptyHint}</div>;
     if (m.kind === "typing") return (
       <div className="bot-msg bot" key={i}>
