@@ -1129,7 +1129,8 @@ body.rz-drag-nesw * { cursor: nesw-resize !important; } body.rz-drag-nwse * { cu
 .reader-bar .pos { font-family: var(--mono); font-size: 12px; color: var(--text-soft); margin: 0 8px; }
 .reader-bar .sp { flex: 1; }
 .reader-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
-.reader-doc { padding: 40px 48px 64px; max-width: 680px; margin: 0 auto; }
+/* 不設 max-width：字級固定，視窗拉寬時內文跟著變寬，一行容納更多字 */
+.reader-doc { padding: 40px 48px 64px; }
 .reader-doc .meta { font-family: var(--mono); font-size: 12px; color: var(--text-soft); line-height: 1.8; }
 .reader-doc .meta i { font-style: normal; color: var(--text); }
 .reader-doc h1 { font-size: 26px; font-weight: 500; line-height: 1.4; margin: 12px 0 12px; text-wrap: pretty; }
