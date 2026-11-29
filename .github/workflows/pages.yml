@@ -20,12 +20,11 @@ jobs:
   test:
     uses: ./.github/workflows/ci.yml
 
-  deploy:
+  # 建置與部署分成兩個 job（GitHub 官方範本的寫法）。同一個 job 裡上傳完立刻部署時，
+  # deploy-pages 有時還查不到剛上傳的 artifact（"No artifacts named github-pages"）。
+  build:
     needs: test
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -44,6 +43,14 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: '_site'
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
