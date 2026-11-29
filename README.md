@@ -111,6 +111,9 @@ repo 內含 `.github/workflows/pages.yml`，推送到 `main` 後會自動把整�
 （含 `agenda.csv` 與 `archive/`）發佈到 GitHub Pages。首次使用需到 repo 的
 **Settings → Pages → Build and deployment → Source** 選擇 **GitHub Actions**。
 
+部署前會先跑 `.github/workflows/ci.yml`（Python 測試、ruff、共編頁 DOM 測試、JSX 預先編譯），
+任何一項失敗就不部署。每個 PR 也會跑同一份 CI。Vercel 是自己監看 `main` 部署，不受這個檢查擋。
+
 ---
 
 ## 爬蟲

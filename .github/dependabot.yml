@@ -1,0 +1,11 @@
+version: 2
+updates:
+  # Python 相依刻意只寫下限、跟著上游最新版走（見 agent/requirements.txt），所以只追 GitHub Actions。
+  # 已知漏洞仍會由 Dependabot alerts / security updates 通知（Settings → Code security）。
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

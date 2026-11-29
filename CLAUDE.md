@@ -295,7 +295,9 @@ No API key ever reaches the browser; it stays with whoever runs `agent/api.py`.
 ## Deploy
 
 `.github/workflows/pages.yml` publishes the repo root to GitHub Pages on every
-push to `main` (live at https://xian-ai-1057.github.io/sg-fintech-agenda/). The
+push to `main`, after calling `.github/workflows/ci.yml` (unittest + `ruff --select F,E9`
+on Python 3.10/3.13, the team DOM smoke test, and a dry-run of the JSX precompile;
+the same file runs on every PR) (live at https://xian-ai-1057.github.io/sg-fintech-agenda/). The
 only build step is `scripts/build_pages.cjs`: it copies the repo into `_site/`
 (minus `.git`/`.github`), compiles each `<script type="text/babel">` in `index.html`
 to plain JS with esbuild (installed into `$RUNNER_TEMP`, no package.json) and drops
