@@ -2437,6 +2437,9 @@ const accessOptions = () => {
   return ACCESS_FILTERS.filter(([k]) => present.has(k));
 };
 const dayMeta = (k) => DAYMETA[k] || { wd: "", wdz: "", date: k, md: k, label: "" };
+/* 官方場次頁：一律用 CSV 的 url（s[10]）。官方網址有 /agenda/<slug> 與 ?session=<slug> 兩種，
+   用 U + slug 重組會在後者產生壞連結；D.U 只給沒有 url 的舊資料當備援。 */
+const officialUrl = (s) => s[10] || D.U + s[7];
 
 /* ---- helpers ---- */
 const mins = (t) => { const [a, b] = t.split(":").map(Number); return a * 60 + b; };
@@ -3052,7 +3055,7 @@ function Modal({ s, onClose, lang }) {
             </div>
           </div>
         )}
-        <a className="ext" href={s[10] || D.U + s[7]} target="_blank" rel="noreferrer">官方場次頁面 Official page ↗</a>
+        <a className="ext" href={officialUrl(s)} target="_blank" rel="noreferrer">官方場次頁面 Official page ↗</a>
         </div>
       </div>
     </div>
@@ -3713,7 +3716,7 @@ function Reader({ it, list, lang, onClose, onGo }) {
           <button className="tool-btn" disabled={!next} onClick={() => next && onGo(next.sid)} aria-label="下一場"><Icon name="right" /></button>
           <span className="sp" />
           <button className="tool-btn" onClick={copy}><Icon name="link" size={14} />複製連結</button>
-          <a className="tool-btn" href={s[10] || D.U + s[7]} target="_blank" rel="noreferrer">官方頁面<Icon name="ext" size={14} /></a>
+          <a className="tool-btn" href={officialUrl(s)} target="_blank" rel="noreferrer">官方頁面<Icon name="ext" size={14} /></a>
         </div>
         <div className="reader-scroll" ref={scRef}>
           <article className="reader-doc">
@@ -3727,7 +3730,7 @@ function Reader({ it, list, lang, onClose, onGo }) {
               </>
             )}
             <div className="rbody pen" dangerouslySetInnerHTML={{ __html: readerHtml(it.rest) }} />
-            <p className="reader-note">依官方回放影片的英文自動字幕整理成繁中，人名與數字可能有誤聽，引用前請回看<a href={s[10] || D.U + s[7]} target="_blank" rel="noreferrer">官方場次頁</a>的影片。</p>
+            <p className="reader-note">依官方回放影片的英文自動字幕整理成繁中，人名與數字可能有誤聽，引用前請回看<a href={officialUrl(s)} target="_blank" rel="noreferrer">官方場次頁</a>的影片。</p>
             <div className="reader-next">
               <button disabled={!prev} onClick={() => prev && onGo(prev.sid)}>
                 <span className="k">上一場</span><span className="v">{prev ? prev.s[6] : ""}</span>
