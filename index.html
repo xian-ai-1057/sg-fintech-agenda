@@ -440,7 +440,7 @@ body.rz-drag-nesw * { cursor: nesw-resize !important; } body.rz-drag-nwse * { cu
   flex: 0 0 auto; display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 16px;
   border-bottom: 1px solid var(--hairline);
 }
-.reader-bar .pos { font-family: var(--mono); font-size: 12px; color: var(--text-soft); margin: 0 8px; }
+.reader-bar .pos { font-family: var(--mono); font-size: 12px; color: var(--text-soft); margin: 0 8px; white-space: nowrap; }
 .reader-bar .sp { flex: 1; }
 .reader-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
 /* 不設 max-width：字級固定，視窗拉寬時內文跟著變寬，一行容納更多字 */
@@ -566,12 +566,17 @@ body.rz-drag-nesw * { cursor: nesw-resize !important; } body.rz-drag-nwse * { cu
   .reader { width: auto; height: auto; max-width: none; max-height: none; border: none; border-radius: 0; }
   .rz { display: none; }
   .reader-bar { padding: 0 8px; }
+  .reader-bar .pos { margin: 0 4px; }
+  .reader-bar .tool-btn { padding: 0 6px; }   /* 英文的按鈕字比較長，窄螢幕要擠得下 */
   .reader-doc { padding: 24px 20px 48px; }
   .reader-doc h1 { font-size: 22px; }
   .reader-doc .lead { font-size: 18px; padding-left: 16px; margin-bottom: 32px; }
   .rbody { font-size: 16px; }
   .reader-next { grid-template-columns: 1fr; }
   .reader-next .nx { text-align: left; }
+}
+@media (max-width: 400px) {
+  .reader-bar .lbl { display: none; }   /* 最窄的手機：複製連結只留圖示 */
 }
 @media (prefers-reduced-motion: reduce) {
   .rp-hero, .reader, .reader-ov, .toast { animation: none; }
@@ -885,7 +890,7 @@ function build(records) {
   dayKeys.forEach(function (k, i) { dayKeyOf[k] = "d" + (i + 1); });
 
   /* ---- 5. 場次列 ---- */
-  var S = [], DESC = {}, RECAP = {};
+  var S = [], DESC = {}, RECAP = {}, RECAP_EN = {};
   records.forEach(function (r) {
     var key = r.date || r.day;
     if (!key || !r.title) return;
@@ -917,6 +922,8 @@ function build(records) {
     }
     /* recap_zh：有回放的場次才有，人工整理的繁中重點（Markdown 子集）*/
     if (slug && r.recap_zh && r.recap_zh.trim()) RECAP[slug] = r.recap_zh.trim();
+    /* recap_en：同一份重點的英文版，英文介面用；沒有就退回中文 */
+    if (slug && r.recap_en && r.recap_en.trim()) RECAP_EN[slug] = r.recap_en.trim();
   });
 
   /* 同一天同欄位依開始時間排序，日曆與清單才不會亂跳 */
@@ -947,7 +954,7 @@ function build(records) {
   });
 
   return { VENUES: VENUES, VENUE_FULL: VENUE_FULL, TOPICS: TOPICS, COLORS: COLORS,
-           U: OFFICIAL, S: S, DAYS: DAYS, DAYMETA: DAYMETA, DESC: DESC, RECAP: RECAP };
+           U: OFFICIAL, S: S, DAYS: DAYS, DAYMETA: DAYMETA, DESC: DESC, RECAP: RECAP, RECAP_EN: RECAP_EN };
 }
 
 /* 主題配色以 <style> 注入，因此 track 數量不受既有 CSS class 限制 */
@@ -1045,6 +1052,7 @@ function start(text) {
   };
   window.SFF_DESC = data.DESC;
   window.SFF_RECAP = data.RECAP;
+  window.SFF_RECAP_EN = data.RECAP_EN;
 
   injectTrackColors(data.COLORS);
 
@@ -1077,16 +1085,22 @@ fetch(CSV_URL, { cache: "no-cache" })
    先留空，等資料就緒再由 initData() 填入（見檔案最後的 mount 交接）。
    ============================================================ */
 const { useState, useEffect, useMemo, useRef } = React;
-let D = {}, DESC = {}, RECAP = {}, DAYMETA = {}, COLS_ALL = [];
+let D = {}, DESC = {}, RECAP = {}, RECAP_EN = {}, DAYMETA = {}, COLS_ALL = [];
 function initData() {
   D = window.SFF || {};
   DESC = window.SFF_DESC || {};
   RECAP = window.SFF_RECAP || {};
+  RECAP_EN = window.SFF_RECAP_EN || {};
   DAYMETA = D.DAYMETA || {};
   COLS_ALL = D.VENUES || [];
 }
 
-/* ---- 回放重點（recap_zh）：只認 ## 標題、清單（可一層縮排）、表格與 **粗體** ---- */
+/* ---- 介面語言：中文（預設）或英文。ReplayPage 每次 render 先設定 LANG，
+   底下的元件與小工具（dayShort、replayData…）都讀它；tr(中文, English) 挑字串 ---- */
+let LANG = "zh";
+const tr = (zh, en) => (LANG === "en" ? en : zh);
+
+/* ---- 回放重點（recap_zh / recap_en）：只認 ## 標題、清單（可一層縮排）、表格與 **粗體** ---- */
 const hasRecap = (slug) => !!RECAP[slug];
 const recapHtml = (md) => {
   const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -1223,7 +1237,7 @@ function useRoute() {
 
 /* ---- 回放內容拆成「一句話結論」與其餘段落 ---- */
 const splitRecap = (md) => {
-  const m = md.match(/^##\s*一句話結論\s*\n([\s\S]*?)(?=\n##\s|$)/);
+  const m = md.match(/^##\s*(?:一句話結論|In one sentence)\s*\n([\s\S]*?)(?=\n##\s|$)/);
   if (!m) return { lead: "", rest: md };
   return { lead: m[1].trim(), rest: md.slice(m[0].length).trim() };
 };
@@ -1301,27 +1315,40 @@ const snippetOf = (text, re) => {
   const m = re.exec(text);
   re.lastIndex = 0;
   if (!m) return "";
-  const a = Math.max(0, m.index - 28), b = Math.min(text.length, m.index + m[0].length + 60);
+  const w = LANG === "en" ? 2.2 : 1;   /* 英文一個字比中文佔更多字元，前後多取一些 */
+  const a = Math.max(0, m.index - Math.round(28 * w)), b = Math.min(text.length, m.index + m[0].length + Math.round(60 * w));
   return (a > 0 ? "…" : "") + text.slice(a, b) + (b < text.length ? "…" : "");
 };
-/* 主題標籤：[顯示名稱, 搜尋詞]。搜尋詞都在 SEARCH_SYN 裡，所以中英文講題都會算進來。
+/* 主題標籤：[中文名稱, 中文搜尋詞, English label, English term]。搜尋詞都在 SEARCH_SYN 裡，
+   所以中英文講題都會算進來，切換語言時同一個標籤也還是亮著。
    官方 track（議題篩選）太粗，這裡補上大家實際會找的題目 */
 const TOPIC_CHIPS = [
-  ["穩定幣", "穩定幣"], ["代幣化", "代幣化"], ["AI Agent", "agentic"], ["CBDC", "cbdc"],
-  ["跨境", "跨境"], ["詐騙", "詐騙"], ["資安", "資安"], ["身分識別", "身分"], ["量子", "量子"],
-  ["中小企業", "中小企業"], ["永續", "永續"],
+  ["穩定幣", "穩定幣", "Stablecoins", "stablecoin"],
+  ["代幣化", "代幣化", "Tokenisation", "tokenization"],
+  ["AI Agent", "agentic", "AI agents", "agentic"],
+  ["CBDC", "cbdc", "CBDC", "cbdc"],
+  ["跨境", "跨境", "Cross-border", "cross-border"],
+  ["詐騙", "詐騙", "Fraud", "fraud"],
+  ["資安", "資安", "Cybersecurity", "cybersecurity"],
+  ["身分識別", "身分", "Identity", "identity"],
+  ["量子", "量子", "Quantum", "quantum"],
+  ["中小企業", "中小企業", "SMEs", "sme"],
+  ["永續", "永續", "Sustainability", "sustainability"],
 ];
+/* 兩個搜尋詞是不是同一件事（同一組同義詞） */
+const sameTerm = (a, b) => a === b || (SYN_OF.has(a) && SYN_OF.get(a) === SYN_OF.get(b));
 
-/* 回放資料：每場預先算好搜尋字串與結論，元件裡只做篩選 */
-let REPLAY = null;
-function replayData() {
-  if (REPLAY) return REPLAY;
+/* 回放資料：每場預先算好搜尋字串與結論，元件裡只做篩選。依語言各算一份：
+   英文版用 recap_en（沒有就退回中文），搜尋也只比對目前看得到的那個語言 */
+const REPLAY = {};
+function replayData(lang) {
+  if (REPLAY[lang]) return REPLAY[lang];
   const rows = D.S.filter((s) => hasRecap(s[7]));
   const stageOrder = COLS_ALL.map(([k]) => k);
   rows.sort((a, b) => a[0].localeCompare(b[0]) || mins(a[2]) - mins(b[2]) ||
     stageOrder.indexOf(a[1]) - stageOrder.indexOf(b[1]));
   const items = rows.map((s) => {
-    const md = RECAP[s[7]];
+    const md = (lang === "en" && RECAP_EN[s[7]]) || RECAP[s[7]];
     const { lead, rest } = splitRecap(md);
     return {
       s, sid: sidOf(s), lead, rest,
@@ -1337,26 +1364,37 @@ function replayData() {
   let lo = 24 * 60, hi = 0;
   items.forEach(({ s }) => { lo = Math.min(lo, mins(s[2])); hi = Math.max(hi, mins(s[3])); });
   lo = Math.floor(lo / 60) * 60; hi = Math.ceil(hi / 60) * 60;
-  REPLAY = { items, days, stages, topics, lo, hi, bySid: new Map(items.map((it) => [it.sid, it])) };
-  return REPLAY;
+  REPLAY[lang] = { items, days, stages, topics, lo, hi, bySid: new Map(items.map((it) => [it.sid, it])) };
+  return REPLAY[lang];
 }
 const stageName = (code) => { const f = COLS_ALL.find(([k]) => k === code); return f ? f[1].split(" ‧ ")[0].replace(/ Stage$/, "") : code; };
-const dayLong = (k) => { const m = dayMeta(k); const [mo, d] = (m.md || "").split("/"); return mo ? +mo + " 月 " + +d + " 日 " + m.wdz : m.md; };
-const dayShort = (k) => { const m = dayMeta(k); return (m.md || k) + " " + (m.wdz || "").replace("週", ""); };
+const dayLong = (k) => {
+  const m = dayMeta(k);
+  if (LANG === "en") return m.wd ? m.wd + ", " + m.date : m.date;
+  const [mo, d] = (m.md || "").split("/");
+  return mo ? +mo + " 月 " + +d + " 日 " + m.wdz : m.md;
+};
+const dayShort = (k) => { const m = dayMeta(k); return LANG === "en" ? m.date || k : (m.md || k) + " " + (m.wdz || "").replace("週", ""); };
 const durMin = (s) => mins(s[3]) - mins(s[2]);
 
 /* ---- 共用頂列 ---- */
-function SiteHeader({ go, dark, toggleDark }) {
+function SiteHeader({ go, dark, toggleDark, lang, toggleLang }) {
   return (
     <header className="site-head">
       <a className="wordmark" href="#" onClick={(e) => { e.preventDefault(); go("", false); }}>
-        <b>SFF 2026</b><span>回放筆記</span>
+        <b>SFF 2026</b><span>{tr("回放筆記", "Replay Notes")}</span>
       </a>
       <div className="site-tools">
-        <button className="tool-btn" title={dark ? "淺色" : "深色"} aria-label={dark ? "切換淺色" : "切換深色"} onClick={toggleDark}>
+        {/* 按鈕上寫的是切過去的語言 */}
+        <button className="tool-btn" onClick={toggleLang} lang={lang === "en" ? "zh-Hant" : "en"}
+          aria-label={lang === "en" ? "切換為中文" : "Switch to English"} title={lang === "en" ? "中文" : "English"}>
+          <span className="lang">{lang === "en" ? "中" : "EN"}</span>
+        </button>
+        <button className="tool-btn" title={dark ? tr("淺色", "Light") : tr("深色", "Dark")}
+          aria-label={dark ? tr("切換淺色", "Switch to light mode") : tr("切換深色", "Switch to dark mode")} onClick={toggleDark}>
           <Icon name={dark ? "sun" : "moon"} />
         </button>
-        <a className="tool-btn ext-link" href="https://www.fintechfestival.sg/" target="_blank" rel="noreferrer">官方網站<Icon name="ext" size={14} /></a>
+        <a className="tool-btn ext-link" href="https://www.fintechfestival.sg/" target="_blank" rel="noreferrer">{tr("官方網站", "Official site")}<Icon name="ext" size={14} /></a>
       </div>
     </header>
   );
@@ -1376,7 +1414,7 @@ function ReplayMap({ R, match, onOpen }) {
   /* 手機：地圖預設收起，讓場次列表早點出現；展開後只當圖看，不能點（刻度太細，手指點不準） */
   const [open, setOpen] = useState(false);
   const dayHead = (dk) => (
-    <div className="rmap-dh" key={"h" + dk}><b>{dayShort(dk)}</b><span>{R.items.filter((it) => it.s[0] === dk).length} 場</span></div>
+    <div className="rmap-dh" key={"h" + dk}><b>{dayShort(dk)}</b><span>{tr(R.items.filter((it) => it.s[0] === dk).length + " 場", R.items.filter((it) => it.s[0] === dk).length + " talks")}</span></div>
   );
   /* 刻度很細（56 場不到 6px），所以整條時間軸都是感應區：取指標位置最近的那一場。
      滑鼠：滑過預覽、點了打開。觸控：第一下預覽，再點同一場（或下方的標題）才打開。 */
@@ -1424,15 +1462,16 @@ function ReplayMap({ R, match, onOpen }) {
     <div className="rmap-axis" key={"a" + dk}>{hours.map((h) => <span key={h} style={{ left: pct(h) }}>{pad2(h / 60)}</span>)}</div>
   );
   if (stacked) return (
-    <section className={"rmap" + (open ? " open" : "")} aria-label="回放地圖">
+    <section className={"rmap" + (open ? " open" : "")} aria-label={tr("回放地圖", "Replay map")}>
       <button className="rmap-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="rmap-title">回放地圖</span>
-        <span className="rmap-hint">{R.days.length} 天 · {R.items.length} 場</span>
+        <span className="rmap-title">{tr("回放地圖", "Replay map")}</span>
+        <span className="rmap-hint">{tr(R.days.length + " 天 · " + R.items.length + " 場", R.days.length + " days · " + R.items.length + " talks")}</span>
         <Icon name="down" size={16} />
       </button>
       {open && (
         <>
-          <p className="rmap-hint rmap-sub">每一條是一場演講，長度就是時長；搜尋或篩選時，不符合的會變淡。</p>
+          <p className="rmap-hint rmap-sub">{tr("每一條是一場演講，長度就是時長；搜尋或篩選時，不符合的會變淡。",
+            "Each bar is one talk and its length is the duration. When you search or filter, talks that don't match fade out.")}</p>
           <div className="rmap-grid" style={{ "--days": 1 }}>
             {R.days.map((dk) => (
               <React.Fragment key={dk}>
@@ -1447,10 +1486,10 @@ function ReplayMap({ R, match, onOpen }) {
     </section>
   );
   return (
-    <section className="rmap" aria-label="回放地圖" onPointerLeave={(e) => { if (e.pointerType === "mouse") setHot(null); }}>
+    <section className="rmap" aria-label={tr("回放地圖", "Replay map")} onPointerLeave={(e) => { if (e.pointerType === "mouse") setHot(null); }}>
       <div className="rmap-head">
-        <h2 className="rmap-title">回放地圖</h2>
-        <span className="rmap-hint">每一條是一場演講，長度就是時長</span>
+        <h2 className="rmap-title">{tr("回放地圖", "Replay map")}</h2>
+        <span className="rmap-hint">{tr("每一條是一場演講，長度就是時長", "Each bar is one talk; its length is the duration")}</span>
       </div>
       {/* 桌機：天是欄、舞台是列（手機版見上方，一天一段往下排） */}
       <div className="rmap-grid" style={{ "--days": R.days.length }}>
@@ -1472,7 +1511,7 @@ function ReplayMap({ R, match, onOpen }) {
             <span className="n">{hit.s[6]}</span>
             <span className="l">{plain(hit.lead)}</span>
           </button>
-        ) : <span className="idle">滑過時間軸預覽，點一下就打開那一場的重點</span>}
+        ) : <span className="idle">{tr("滑過時間軸預覽，點一下就打開那一場的重點", "Hover over the timeline to preview a talk, click to open its notes")}</span>}
       </div>
     </section>
   );
@@ -1496,16 +1535,16 @@ function FilterGroup({ label, cls, opts, value, onPick }) {
 function ReplayItem({ it, lang, onOpen, re, hit, showDay }) {
   const s = it.s, tp = D.TOPICS[s[5]] || ["", ""];
   const spk = s[8] || [];
-  const spkTxt = spk.slice(0, 4).join("、") + (spk.length > 4 ? " 等 " + spk.length + " 位" : "");
+  const spkTxt = spk.slice(0, 4).join(tr("、", ", ")) + (spk.length > 4 ? tr(" 等 " + spk.length + " 位", " + " + (spk.length - 4) + " more") : "");
   return (
     <button className="ritem" onClick={() => onOpen(it.sid)}>
-      <div className="when">{showDay && <span className="d">{dayShort(s[0])}</span>}{clock(s[2])}<small>{durMin(s)} 分鐘</small></div>
+      <div className="when">{showDay && <span className="d">{dayShort(s[0])}</span>}{clock(s[2])}<small>{durMin(s)} {tr("分鐘", "min")}</small></div>
       <div>
         <div className="meta">{stageName(s[1])} Stage · {tp[lang === "zh" ? 0 : 1]}</div>
         <div className="ttl" dangerouslySetInnerHTML={{ __html: markText(s[6], re) }} />
         <div className="lead pen" dangerouslySetInnerHTML={{ __html: markHtml(recapHtml(it.lead), re) }} />
         {hit && hit.snip && (
-          <div className="snip"><b>重點提到{hit.n > 1 ? " " + hit.n + " 處" : ""}</b><span dangerouslySetInnerHTML={{ __html: markText(hit.snip, re) }} /></div>
+          <div className="snip"><b>{tr("重點提到" + (hit.n > 1 ? " " + hit.n + " 處" : ""), hit.n > 1 ? hit.n + " mentions in the notes" : "In the notes")}</b><span dangerouslySetInnerHTML={{ __html: markText(hit.snip, re) }} /></div>
         )}
         {spk.length > 0 && <div className="spk" dangerouslySetInnerHTML={{ __html: markText(spkTxt, re) }} />}
       </div>
@@ -1563,7 +1602,7 @@ function useResizable(boxRef, key, minW, minH) {
   };
   const style = size ? { "--rw": size.w + "px", "--rh": size.h + "px" } : undefined;
   const handles = RZ_DIRS.map((d) => (
-    <div key={d} className={"rz rz-" + d} aria-hidden="true" title="拖拉調整大小，雙擊還原" onPointerDown={start(d)} onDoubleClick={reset} />
+    <div key={d} className={"rz rz-" + d} aria-hidden="true" title={tr("拖拉調整大小，雙擊還原", "Drag to resize, double-click to reset")} onPointerDown={start(d)} onDoubleClick={reset} />
   ));
   return { style, handles };
 }
@@ -1607,7 +1646,7 @@ function Reader({ it, list, lang, onClose, onGo, re, qLabel }) {
       if (back && back.focus && document.contains(back)) back.focus({ preventScroll: true });
     };
   }, []);
-  useEffect(() => { document.title = it.s[6] + " · SFF 2026 回放筆記"; }, [it.sid]);
+  useEffect(() => { document.title = it.s[6] + " · " + tr("SFF 2026 回放筆記", "SFF 2026 Replay Notes"); }, [it.sid]);
   const trap = (e) => {
     if (e.key !== "Tab" || !boxRef.current) return;
     const f = [...boxRef.current.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')]
@@ -1628,8 +1667,8 @@ function Reader({ it, list, lang, onClose, onGo, re, qLabel }) {
   }, [prev, next, onClose, onGo]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 1600); return () => clearTimeout(t); }, [toast]);
   const copy = () => {
-    const url = location.origin + location.pathname + "#/r/" + it.sid;
-    const done = () => setToast("已複製這一場的連結");
+    const url = location.origin + location.pathname + "#/r/" + it.sid + (lang === "en" ? "?lang=en" : "");
+    const done = () => setToast(tr("已複製這一場的連結", "Link to this talk copied"));
     try { navigator.clipboard.writeText(url).then(done, () => setToast(url)); } catch (e) { setToast(url); }
   };
   const s = it.s, tp = D.TOPICS[s[5]] || ["", ""];
@@ -1639,46 +1678,50 @@ function Reader({ it, list, lang, onClose, onGo, re, qLabel }) {
       <aside className="reader" role="dialog" aria-modal="true" aria-label={s[6]} ref={boxRef} onKeyDown={trap} style={rz.style}>
         {rz.handles}
         <div className="reader-bar">
-          <button className="tool-btn" ref={closeRef} onClick={onClose} aria-label="關閉"><Icon name="x" /></button>
+          <button className="tool-btn" ref={closeRef} onClick={onClose} aria-label={tr("關閉", "Close")}><Icon name="x" /></button>
           <span className="pos">{idx + 1} / {list.length}</span>
-          <button className="tool-btn" disabled={!prev} onClick={() => prev && onGo(prev.sid)} aria-label="上一場"><Icon name="left" /></button>
-          <button className="tool-btn" disabled={!next} onClick={() => next && onGo(next.sid)} aria-label="下一場"><Icon name="right" /></button>
+          <button className="tool-btn" disabled={!prev} onClick={() => prev && onGo(prev.sid)} aria-label={tr("上一場", "Previous talk")}><Icon name="left" /></button>
+          <button className="tool-btn" disabled={!next} onClick={() => next && onGo(next.sid)} aria-label={tr("下一場", "Next talk")}><Icon name="right" /></button>
           <span className="sp" />
-          <button className="tool-btn" onClick={copy}><Icon name="link" size={14} />複製連結</button>
-          <a className="tool-btn" href={officialUrl(s)} target="_blank" rel="noreferrer">官方頁面<Icon name="ext" size={14} /></a>
+          <button className="tool-btn" onClick={copy} aria-label={tr("複製連結", "Copy link")}><Icon name="link" size={14} /><span className="lbl">{tr("複製連結", "Copy link")}</span></button>
+          <a className="tool-btn" href={officialUrl(s)} target="_blank" rel="noreferrer">{tr("官方頁面", "Official page")}<Icon name="ext" size={14} /></a>
         </div>
         {re && (
           <div className="reader-hits" aria-live="polite">
             {hits ? (
               <>
-                <span>這一場提到 <b>「{qLabel}」</b> {hits} 處</span>
+                <span>{tr(<>這一場提到 <b>「{qLabel}」</b> {hits} 處</>, <><b>“{qLabel}”</b> appears {hits} {hits > 1 ? "times" : "time"} in this talk</>)}</span>
                 <span className="pos">{hitIdx + 1}/{hits}</span>
                 <span className="sp" />
-                <button className="tool-btn" onClick={() => goHit(hitIdx - 1, true)} aria-label="上一處"><Icon name="up" /></button>
-                <button className="tool-btn" onClick={() => goHit(hitIdx + 1, true)} aria-label="下一處"><Icon name="down" /></button>
+                <button className="tool-btn" onClick={() => goHit(hitIdx - 1, true)} aria-label={tr("上一處", "Previous match")}><Icon name="up" /></button>
+                <button className="tool-btn" onClick={() => goHit(hitIdx + 1, true)} aria-label={tr("下一處", "Next match")}><Icon name="down" /></button>
               </>
-            ) : <span>這一場的標題與重點沒有直接提到「{qLabel}」</span>}
+            ) : <span>{tr(<>這一場的標題與重點沒有直接提到「{qLabel}」</>, <>The title and notes of this talk don't mention “{qLabel}” directly</>)}</span>}
           </div>
         )}
         <div className="reader-scroll" ref={scRef}>
           <article className="reader-doc">
             <div className="meta"><i>{dayShort(s[0])}</i> · {clock(s[2])}–{clock(s[3])} · {stageName(s[1])} Stage · {tp[lang === "zh" ? 0 : 1]}</div>
             <h1 dangerouslySetInnerHTML={{ __html: markText(s[6], re) }} />
-            {(s[8] || []).length > 0 && <div className="spk" dangerouslySetInnerHTML={{ __html: markText(s[8].join("、"), re) }} />}
+            {(s[8] || []).length > 0 && <div className="spk" dangerouslySetInnerHTML={{ __html: markText(s[8].join(tr("、", ", ")), re) }} />}
             {it.lead && (
               <>
-                <div className="lab">一句話結論</div>
+                <div className="lab">{tr("一句話結論", "In one sentence")}</div>
                 <div className="lead pen" dangerouslySetInnerHTML={{ __html: markHtml(recapHtml(it.lead), re) }} />
               </>
             )}
             <div className="rbody pen" dangerouslySetInnerHTML={{ __html: markHtml(readerHtml(it.rest), re) }} />
-            <p className="reader-note">依官方回放影片的英文自動字幕整理成繁中，人名與數字可能有誤聽，引用前請回看<a href={officialUrl(s)} target="_blank" rel="noreferrer">官方場次頁</a>的影片。</p>
+            {lang === "en" ? (
+              <p className="reader-note">Compiled from the auto-generated English captions of the official replay video, so names and numbers may be misheard. Before quoting, check the video on the <a href={officialUrl(s)} target="_blank" rel="noreferrer">official session page</a>.</p>
+            ) : (
+              <p className="reader-note">依官方回放影片的英文自動字幕整理成繁中，人名與數字可能有誤聽，引用前請回看<a href={officialUrl(s)} target="_blank" rel="noreferrer">官方場次頁</a>的影片。</p>
+            )}
             <div className="reader-next">
               <button disabled={!prev} onClick={() => prev && onGo(prev.sid)}>
-                <span className="k">上一場</span><span className="v">{prev ? prev.s[6] : ""}</span>
+                <span className="k">{tr("上一場", "Previous")}</span><span className="v">{prev ? prev.s[6] : ""}</span>
               </button>
               <button className="nx" disabled={!next} onClick={() => next && onGo(next.sid)}>
-                <span className="k">下一場</span><span className="v">{next ? next.s[6] : ""}</span>
+                <span className="k">{tr("下一場", "Next")}</span><span className="v">{next ? next.s[6] : ""}</span>
               </button>
             </div>
           </article>
@@ -1690,10 +1733,14 @@ function Reader({ it, list, lang, onClose, onGo, re, qLabel }) {
 }
 
 function ReplayPage({ route, go, dark, toggleDark }) {
-  const lang = "zh";   /* 回放頁的標籤一律中文（內容本身就是中文） */
-  const R = useMemo(replayData, []);
   /* 搜尋與篩選的初始值來自網址（#/?q=…&day=…），之後每次改動都寫回網址 */
   const P = route.params || {};
+  const [lang, setLang] = useState(() => initialLang(P.lang));
+  LANG = lang;   /* 子元件與小工具在這之後 render，讀得到目前語言 */
+  const toggleLang = () => { const v = lang === "en" ? "zh" : "en"; lsSet(LANG_LS, v); setLang(v); };
+  useEffect(() => { document.documentElement.lang = lang === "en" ? "en" : "zh-Hant"; }, [lang]);
+  useEffect(() => { if (!route.sid) document.title = tr("SFF 2026 回放筆記", "SFF 2026 Replay Notes"); }, [lang, route.sid]);
+  const R = useMemo(() => replayData(lang), [lang]);
   const [q, setQ] = useState(P.q || "");
   const [day, setDay] = useState(P.day || "");
   const [stage, setStage] = useState(P.stage || "");
@@ -1730,7 +1777,7 @@ function ReplayPage({ route, go, dark, toggleDark }) {
   const match = useMemo(() => new Set(list.map((it) => it.sid)), [list]);
   const opts = (skip, idx, keys, label) => {
     const base = R.items.filter((it) => pass(it, skip));
-    return [["", "全部", base.length]].concat(keys.map((k) => [k, label(k), base.filter((it) => it.s[idx] === k).length]));
+    return [["", tr("全部", "All"), base.length]].concat(keys.map((k) => [k, label(k), base.filter((it) => it.s[idx] === k).length]));
   };
   const dayOpts = opts("day", 0, R.days, (k) => dayShort(k));
   const stageOpts = opts("stage", 1, R.stages, stageName);
@@ -1738,8 +1785,11 @@ function ReplayPage({ route, go, dark, toggleDark }) {
   /* 主題標籤的場次數跟著日期／舞台／議題篩選，但不疊目前的搜尋詞 */
   const chipOpts = useMemo(() => {
     const base = R.items.filter((it) => pass(it, "q"));
-    return TOPIC_CHIPS.map(([label, term]) => { const f = searchMatcher(term); return [label, term, base.filter((it) => f(it.hay)).length]; });
-  }, [R, day, stage, topic]);
+    return TOPIC_CHIPS.map(([zh, zhTerm, en, enTerm]) => {
+      const term = lang === "en" ? enTerm : zhTerm, f = searchMatcher(term);
+      return [lang === "en" ? en : zh, term, base.filter((it) => f(it.hay)).length];
+    });
+  }, [R, day, stage, topic, lang]);
   const filtered = !!(needle || day || stage || topic);
   const nPicked = (day ? 1 : 0) + (stage ? 1 : 0) + (topic ? 1 : 0);
   const reset = () => { setQ(""); setDay(""); setStage(""); setTopic(""); };
@@ -1760,9 +1810,10 @@ function ReplayPage({ route, go, dark, toggleDark }) {
     if (stage) u.set("stage", stage);
     if (topic) u.set("topic", topic);
     if (q.trim() && sortBy === "time") u.set("sort", "time");
+    if (lang === "en") u.set("lang", "en");
     const t = u.toString();
     return t ? "?" + t : "";
-  }, [q, day, stage, topic, sortBy]);
+  }, [q, day, stage, topic, sortBy, lang]);
   const listHash = qs ? "#/" + qs : "";
   /* 打字、點篩選：只 replaceState，不塞滿上一頁，也不觸發路由 */
   useEffect(() => {
@@ -1778,6 +1829,7 @@ function ReplayPage({ route, go, dark, toggleDark }) {
     if ((p.q || "") !== q.trim()) setQ(p.q || "");
     setDay(p.day || ""); setStage(p.stage || ""); setTopic(p.topic || "");
     setSortBy(p.sort === "time" ? "time" : "rel");
+    if (p.lang === "en" || p.lang === "zh") setLang(p.lang);
   }, [route]);
 
   const open = (sid) => {
@@ -1838,10 +1890,10 @@ function ReplayPage({ route, go, dark, toggleDark }) {
   const groups = R.days.map((dk) => [dk, list.filter((it) => it.s[0] === dk)]).filter(([, a]) => a.length);
   const first = R.items[0];
   const chipRow = (limit, fromHero) => (
-    <div className="chips" role="group" aria-label="熱門主題">
-      {fromHero && <span className="chips-h">熱門主題</span>}
+    <div className="chips" role="group" aria-label={tr("熱門主題", "Popular topics")}>
+      {fromHero && <span className="chips-h">{tr("熱門主題", "Popular topics")}</span>}
       {chipOpts.slice(0, limit).map(([label, term, n]) => {
-        const on = needle === term.toLowerCase();
+        const on = sameTerm(needle, term.toLowerCase());
         return (
           <button key={term} className={"chip" + (on ? " on" : "") + (n === 0 && !on ? " zero" : "")} aria-pressed={on}
             onClick={() => pickChip(term, on, fromHero)}>{label}<span className="c">{n}</span></button>
@@ -1853,29 +1905,39 @@ function ReplayPage({ route, go, dark, toggleDark }) {
     <div className="rp-search">
       <Icon name="search" />
       <input ref={ref} type="search" value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search"
-        placeholder={big ? "搜尋講題、講者，例如：穩定幣" : "搜尋講題、講者、關鍵字"} aria-label="搜尋回放" />
-      {q ? <button type="button" className="clr" onClick={() => setQ("")} aria-label="清除搜尋"><Icon name="x" size={14} /></button>
-        : <kbd className="rp-qs-k" title="按 / 開始搜尋">/</kbd>}
+        placeholder={big ? tr("搜尋講題、講者，例如：穩定幣", "Search talks, e.g. stablecoin") : tr("搜尋講題、講者、關鍵字", "Search talks, speakers, keywords")}
+        aria-label={tr("搜尋回放", "Search the replays")} />
+      {q ? <button type="button" className="clr" onClick={() => setQ("")} aria-label={tr("清除搜尋", "Clear search")}><Icon name="x" size={14} /></button>
+        : <kbd className="rp-qs-k" title={tr("按 / 開始搜尋", "Press / to search")}>/</kbd>}
     </div>
   );
 
   return (
     <div className={"rp" + (cur || sheet ? " locked" : "")}>
-      <SiteHeader go={go} dark={dark} toggleDark={toggleDark} />
+      <SiteHeader go={go} dark={dark} toggleDark={toggleDark} lang={lang} toggleLang={toggleLang} />
       <div className="rp-wrap">
         <section className="rp-hero">
           <div>
-            <div className="rp-kicker"><i>Singapore FinTech Festival 2026</i> · <span>11/18–11/20</span> · <span>活動已結束</span></div>
-            <h1 className="rp-h1">{R.items.length} 場演講，<br />每一場的結論與重點</h1>
-            <p className="rp-sub">Festival、Policy、FutureMatters、Frontier 四個主舞台的官方回放，整理成繁體中文。每場先給一句話結論，再列出講者談到的重點。沒到現場，或想回頭複習某一場，從這裡開始讀。</p>
+            <div className="rp-kicker"><i>Singapore FinTech Festival 2026</i> · <span>{tr("11/18–11/20", "18–20 Nov")}</span> · <span>{tr("活動已結束", "Event concluded")}</span></div>
+            {lang === "en" ? (
+              <>
+                <h1 className="rp-h1">{R.items.length} talks,<br />distilled to the key points</h1>
+                <p className="rp-sub">The official replays from the four main stages (Festival, Policy, FutureMatters and Frontier), summarised. Each talk opens with a one-sentence takeaway, followed by the points the speakers made. If you missed the festival or want to revisit a talk, start here.</p>
+              </>
+            ) : (
+              <>
+                <h1 className="rp-h1">{R.items.length} 場演講，<br />每一場的結論與重點</h1>
+                <p className="rp-sub">Festival、Policy、FutureMatters、Frontier 四個主舞台的官方回放，整理成繁體中文。每場先給一句話結論，再列出講者談到的重點。沒到現場，或想回頭複習某一場，從這裡開始讀。</p>
+              </>
+            )}
             <form className="rp-qs" role="search" onSubmit={submitHero}>
               {searchBox(heroInput, true)}
-              <button className="btn btn-pri" type="submit">搜尋</button>
+              <button className="btn btn-pri" type="submit">{tr("搜尋", "Search")}</button>
             </form>
             {chipRow(8, true)}
             <div className="rp-actions">
-              {first && <button className="btn btn-sec" onClick={() => open(first.sid)}>從第一場開始讀<Icon name="right" /></button>}
-              <button className="btn btn-sec" onClick={toList}>瀏覽全部場次</button>
+              {first && <button className="btn btn-sec" onClick={() => open(first.sid)}>{tr("從第一場開始讀", "Start with the first talk")}<Icon name="right" /></button>}
+              <button className="btn btn-sec" onClick={toList}>{tr("瀏覽全部場次", "Browse all talks")}</button>
             </div>
           </div>
           <ReplayMap R={R} match={match} onOpen={open} />
@@ -1887,37 +1949,39 @@ function ReplayPage({ route, go, dark, toggleDark }) {
           <aside className={"rp-side" + (sheet ? " sheet-open" : "")}>
             {searchBox(sideInput, false)}
             <button className={"rp-fbtn" + (nPicked ? " on" : "")} onClick={() => setSheet(true)} aria-haspopup="dialog">
-              <Icon name="filter" />篩選{nPicked ? <span className="c">{nPicked}</span> : null}
+              <Icon name="filter" />{tr("篩選", "Filters")}{nPicked ? <span className="c">{nPicked}</span> : null}
             </button>
             {sheet && <div className="rp-sheet-ov" onClick={() => setSheet(false)} />}
-            <div className={"rp-filters" + (sheet ? " open" : "")} role={sheet ? "dialog" : undefined} aria-label="篩選">
+            <div className={"rp-filters" + (sheet ? " open" : "")} role={sheet ? "dialog" : undefined} aria-label={tr("篩選", "Filters")}>
               <div className="rp-sheet-h">
-                <b>篩選</b>
-                {nPicked > 0 && <button className="rp-sheet-clr" onClick={() => { setDay(""); setStage(""); setTopic(""); }}>清除</button>}
+                <b>{tr("篩選", "Filters")}</b>
+                {nPicked > 0 && <button className="rp-sheet-clr" onClick={() => { setDay(""); setStage(""); setTopic(""); }}>{tr("清除", "Clear")}</button>}
               </div>
-              <FilterGroup label="日期" opts={dayOpts} value={day} onPick={setDay} />
-              <FilterGroup label="舞台" opts={stageOpts} value={stage} onPick={setStage} />
-              <FilterGroup label="議題" opts={topicOpts} value={topic} onPick={setTopic} />
-              {filtered && <button className="rp-reset" onClick={reset}>清除所有條件</button>}
-              <button className="btn btn-pri rp-sheet-done" onClick={() => setSheet(false)}>顯示 {list.length} 場</button>
+              <FilterGroup label={tr("日期", "Day")} opts={dayOpts} value={day} onPick={setDay} />
+              <FilterGroup label={tr("舞台", "Stage")} opts={stageOpts} value={stage} onPick={setStage} />
+              <FilterGroup label={tr("議題", "Track")} opts={topicOpts} value={topic} onPick={setTopic} />
+              {filtered && <button className="rp-reset" onClick={reset}>{tr("清除所有條件", "Clear all")}</button>}
+              <button className="btn btn-pri rp-sheet-done" onClick={() => setSheet(false)}>{tr("顯示 " + list.length + " 場", "Show " + list.length + " talks")}</button>
             </div>
           </aside>
 
           <main className="rp-main" ref={mainRef}>
             {chipRow(TOPIC_CHIPS.length, false)}
             <div className="rp-count">
-              <span>{filtered ? <>符合條件 <b>{list.length}</b> 場，共 {R.items.length} 場</> : <>共 <b>{R.items.length}</b> 場，依時間排序</>}</span>
+              <span>{filtered
+                ? tr(<>符合條件 <b>{list.length}</b> 場，共 {R.items.length} 場</>, <><b>{list.length}</b> of {R.items.length} talks match</>)
+                : tr(<>共 <b>{R.items.length}</b> 場，依時間排序</>, <><b>{R.items.length}</b> talks in time order</>)}</span>
               {re && list.length > 1 && (
-                <span className="rp-sort" role="group" aria-label="排序">
-                  <button className={rel ? "on" : ""} aria-pressed={rel} onClick={() => setSortBy("rel")}>依相關度</button>
-                  <button className={!rel ? "on" : ""} aria-pressed={!rel} onClick={() => setSortBy("time")}>依時間</button>
+                <span className="rp-sort" role="group" aria-label={tr("排序", "Sort")}>
+                  <button className={rel ? "on" : ""} aria-pressed={rel} onClick={() => setSortBy("rel")}>{tr("依相關度", "Relevance")}</button>
+                  <button className={!rel ? "on" : ""} aria-pressed={!rel} onClick={() => setSortBy("time")}>{tr("依時間", "Time")}</button>
                 </span>
               )}
             </div>
             {list.length === 0 && (
               <div className="rp-empty">
-                沒有符合的場次，換個關鍵字或放寬篩選看看
-                <div><button className="btn btn-sec" onClick={reset}>清除所有條件</button></div>
+                {tr("沒有符合的場次，換個關鍵字或放寬篩選看看", "No talks match. Try another keyword or loosen the filters.")}
+                <div><button className="btn btn-sec" onClick={reset}>{tr("清除所有條件", "Clear all")}</button></div>
               </div>
             )}
             {rel ? (
@@ -1928,16 +1992,23 @@ function ReplayPage({ route, go, dark, toggleDark }) {
               )
             ) : groups.map(([dk, arr]) => (
               <section className="dgroup" key={dk}>
-                <div className="dgroup-h"><h2>{dayLong(dk)}</h2><span>{arr.length} 場</span></div>
+                <div className="dgroup-h"><h2>{dayLong(dk)}</h2><span>{tr(arr.length + " 場", arr.length + " talks")}</span></div>
                 {arr.map((it) => <ReplayItem key={it.sid} it={it} lang={lang} onOpen={open} re={re} hit={re ? scored.get(it.sid) : null} />)}
               </section>
             ))}
           </main>
         </div>
-        <footer className="rp-foot">
-          內容依 Singapore FinTech Festival 2026 官方回放影片的英文自動字幕整理，僅供個人學習參考；講者原意以影片為準。
-          全部 {D.S.length} 場的完整議程（日曆與清單）已封存，可在<a href={AGENDA_ARCHIVE}>議程封存頁</a>查看。
-        </footer>
+        {lang === "en" ? (
+          <footer className="rp-foot">
+            Compiled from the auto-generated English captions of the official Singapore FinTech Festival 2026 replay videos, for personal study only; the videos are the final word on what speakers said.
+            The full agenda of all {D.S.length} sessions (calendar and list) is archived on the <a href={AGENDA_ARCHIVE}>agenda archive page</a> (in Chinese).
+          </footer>
+        ) : (
+          <footer className="rp-foot">
+            內容依 Singapore FinTech Festival 2026 官方回放影片的英文自動字幕整理，僅供個人學習參考；講者原意以影片為準。
+            全部 {D.S.length} 場的完整議程（日曆與清單）已封存，可在<a href={AGENDA_ARCHIVE}>議程封存頁</a>查看。
+          </footer>
+        )}
       </div>
 
       {cur && <Reader it={cur} list={seq} lang={lang} onClose={close} onGo={(sid) => go("#/r/" + sid + qs, true)}
@@ -1954,6 +2025,16 @@ const initialDark = () => {
   const v = lsGet(THEME_LS);
   if (v) return v === "dark";
   try { return window.matchMedia("(prefers-color-scheme: dark)").matches; } catch (e) { return false; }
+};
+/* 介面語言：網址的 ?lang= 優先（分享的連結），其次是使用者切過的（sff-lang），
+   都沒有就看瀏覽器語言：偏好清單裡有中文就看中文，否則看英文 */
+const LANG_LS = "sff-lang";
+const initialLang = (fromUrl) => {
+  if (fromUrl === "en" || fromUrl === "zh") return fromUrl;
+  const v = lsGet(LANG_LS);
+  if (v === "en" || v === "zh") return v;
+  const prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "zh"];
+  return prefs.some((l) => /^zh/i.test(l)) ? "zh" : "en";
 };
 /* 完整議程（日曆／清單）已封存在 archive/2026-agenda/；舊的 #/agenda 連結轉過去 */
 const AGENDA_ARCHIVE = "archive/2026-agenda/#/agenda";

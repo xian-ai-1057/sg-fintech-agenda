@@ -117,6 +117,20 @@ class ScraperTests(unittest.TestCase):
         self.assertNotIn("description_zh", fresh[1])
         self.assertNotIn("description_zh", fresh[2])
 
+    def test_recaps_carry_over_by_session(self):
+        previous = [{"url": "https://example.org/agenda?session=AGND441-old", "description": "A.",
+                     "recap_zh": "## 一句話結論\n中文", "recap_en": "## In one sentence\nEnglish"}]
+        fresh = [{"url": "https://example.org/agenda?session=AGND441-new", "description": "B."}]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "agenda.csv"
+            with path.open("w", encoding="utf-8-sig", newline="") as stream:
+                writer = csv.DictWriter(stream, fieldnames=FIELDS)
+                writer.writeheader()
+                writer.writerows(previous)
+            carry_over_zh(str(path), fresh)
+        self.assertEqual(fresh[0]["recap_zh"], "## 一句話結論\n中文")
+        self.assertEqual(fresh[0]["recap_en"], "## In one sentence\nEnglish")
+
     def test_partial_run_cannot_overwrite_agenda(self):
         with patch("sys.argv", ["scraper", "--max-sessions", "5"]):
             with self.assertRaises(SystemExit) as error:
