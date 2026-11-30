@@ -136,7 +136,9 @@ class TopicChipsUseSynonyms(unittest.TestCase):
         chips = re.search(r"const TOPIC_CHIPS = \[(.*?)\n\];", text, re.S)
         self.assertTrue(syn and chips, "找不到 SEARCH_SYN 或 TOPIC_CHIPS，改名了就一起改這個測試。")
         words = set(re.findall(r'"([^"]+)"', syn.group(1)))
-        terms = re.findall(r'\["[^"]+",\s*"([^"]+)"\]', chips.group(1))
+        # 每個標籤是 [中文名稱, 中文搜尋詞, English label, English term]，兩個搜尋詞都要檢查
+        rows = re.findall(r'\["[^"]+",\s*"([^"]+)",\s*"[^"]+",\s*"([^"]+)"\]', chips.group(1))
+        terms = [t for row in rows for t in row]
         self.assertTrue(terms)
         missing = [t for t in terms if t.lower() not in words]
         self.assertEqual(

@@ -6,12 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Post-event **replay notes** for the **Singapore FinTech Festival 2026**
 (18–20 Nov 2026, Singapore Expo): 118 talks from the four main stages, each summarised
-in Traditional Chinese. Four parts:
+in Traditional Chinese, with an English version (`中`/`EN` toggle). Four parts:
 
 1. **`scrape_sff_agenda.py`** — a Selenium scraper that pulls the live agenda into
    `agenda.csv`.
 2. **`agenda.csv`** — the single source of truth for session data, including the
-   hand-maintained `recap_zh` notes.
+   hand-maintained `recap_zh` notes and their English version `recap_en`.
 3. **`index.html`** — the zero-build replay-notes site that **loads `agenda.csv` at
    runtime** and shows the rows that have a `recap_zh`. This is the deployed site
    (GitHub Pages).
@@ -103,7 +103,8 @@ non-ASCII correctly). Columns are defined by `FIELDS`. `description_zh` is
 `carry_over_zh()` reads the existing CSV and copies each translation onto the
 matching new row (by `url`, falling back to `slug_of()`). Re-running the scraper
 therefore never wipes the translations. `recap_zh` (post-event replay recap,
-Traditional Chinese, a small Markdown subset) is likewise hand-maintained and is
+Traditional Chinese, a small Markdown subset) and `recap_en` (the same recap in English,
+same structure, lead headed `## In one sentence`) are likewise hand-maintained and are
 carried over by session key unconditionally. The CSS selectors
 (`CARD`, `.custom-agenda-*`) are coupled to the live site's markup — if scraping
 breaks, these are the first thing to re-check.
@@ -172,12 +173,20 @@ Because of this, `D` / `DESC` / `DAYMETA` / `COLS_ALL` are `let`s assigned in
 **The site is one page** (the festival is over). `App` reads a hash route
 (`useRoute` / `parseRoute`): `""` → `ReplayPage` (only rows with `recap_zh`, plus the
 replay map and the `Reader` panel), `#/r/AGND631` → the same page with that session open
-in the reader, `#/agenda` → `location.replace` to `AGENDA_ARCHIVE`. Recap text is split by `splitRecap()` into the `## 一句話結論` lead and the rest;
+in the reader, `#/agenda` → `location.replace` to `AGENDA_ARCHIVE`. Recap text is split by `splitRecap()` into the `## 一句話結論` / `## In one sentence` lead and the rest;
 `**bold**` renders inside `.pen` as the red-pen underline, the only place `--pen` is used.
 Interface colour is ink on paper (`--accent` is the ink, `--on-accent` the text on it) —
 don't reintroduce a hue accent for chrome.
 
-The page is Chinese-only (`ReplayPage` pins `lang = "zh"`). Its search goes through `searchMatcher()`: `SEARCH_SYN` groups
+The page is bilingual. `ReplayPage` owns `lang` (`zh`/`en`): first `?lang=` in the hash,
+then `localStorage` `sff-lang`, then the browser's languages (any `zh*` → Chinese). Each
+render sets the module-level `LANG` before its children run, and every UI string goes
+through `tr(中文, English)` — add both when adding a string. `replayData(lang)` is cached per
+language and builds each item from `recap_en` in English (falling back to `recap_zh`), so the
+haystack, lead, snippets and relevance all follow the visible language. `lang=en` is written
+into the hash with the other params, and the reader's copy-link carries it. `TOPIC_CHIPS` rows are
+`[中文名稱, 中文搜尋詞, English label, English term]`; `sameTerm()` keeps a chip lit across a
+language switch. Its search goes through `searchMatcher()`: `SEARCH_SYN` groups
 EN/中文 synonyms (stablecoin ↔ 穩定幣, …) and short ASCII terms (≤4 chars, e.g. `AI`,
 `MAS`) match on word boundaries so they don't hit inside other words — add a group there
 rather than special-casing a query. `markRe()` builds the highlight regex from the same
@@ -185,7 +194,7 @@ terms and synonyms, so whatever matches is also what gets the `<mark>` (`--hl`, 
 highlighter, used only for search hits); `markHtml()` only touches text between tags. With
 a query the list sorts by relevance (title > speakers > lead > body hit count, ties keep
 time order; `依時間` switches back) and an item whose hit is only in the body shows that
-passage (`.snip`). `TOPIC_CHIPS` are just preset queries — each term must be in
+passage (`.snip`). `TOPIC_CHIPS` are just preset queries — each term (both languages) must be in
 `SEARCH_SYN`. The search box appears twice (hero and sticky sidebar) bound to one `q`;
 `/` focuses whichever is visible. Search, filters and sort live in the hash after `?`
 (`#/?q=穩定幣&day=d2`, `#/r/AGND331?q=…`): typing only `replaceState`s, a real navigation
@@ -206,7 +215,7 @@ Other runtime behaviour:
 - Desktop vs mobile is CSS (`@media (max-width: 720px)`) plus `useMediaQuery` where the
   markup differs (`ReplayMap`).
 - **Persisted UI state** lives in `localStorage`: theme (`sff-theme`, also read by the
-  inline script in `<head>` so dark mode doesn't flash) and the reader size.
+  inline script in `<head>` so dark mode doesn't flash), language (`sff-lang`) and the reader size.
 - Use the `dayMeta(key)` helper rather than indexing `DAYMETA` directly — CSV data can
   contain values the table doesn't cover.
 
