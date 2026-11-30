@@ -74,6 +74,9 @@ if (!document.documentElement.hasAttribute("data-selfhost") && /^https?:$/.test(
   --accent-soft: rgba(31, 27, 22, 0.07);
   --pen: #b3261e;
   --pen-soft: rgba(179, 38, 30, 0.10);
+  /* 螢光筆：只標搜尋命中的字（清單、閱讀視窗），--hl-on 是閱讀視窗裡目前那一處 */
+  --hl: rgba(240, 196, 64, 0.38);
+  --hl-on: rgba(240, 168, 24, 0.75);
 
   /* shape */
   --radius-chip: 6px;
@@ -112,6 +115,8 @@ if (!document.documentElement.hasAttribute("data-selfhost") && /^https?:$/.test(
   --accent-soft: rgba(239, 233, 222, 0.08);
   --pen: #ff8a7a;
   --pen-soft: rgba(255, 138, 122, 0.12);
+  --hl: rgba(240, 196, 64, 0.26);
+  --hl-on: rgba(240, 180, 40, 0.55);
 
   --shadow-pop: 0 1px 2px rgba(0,0,0,.3), 0 16px 48px rgba(0,0,0,.5);
   --shadow-chip: 0 8px 26px rgba(0,0,0,.45);
@@ -1106,6 +1111,57 @@ html[data-selfhost="true"] .team-entry-mobile { display: block; padding: 8px 16p
   text-decoration: underline; text-decoration-color: var(--pen); text-decoration-thickness: 1.5px;
   text-underline-offset: .32em; text-decoration-skip-ink: none; }
 
+/* 搜尋命中：螢光筆，不改字色 */
+.rp mark, .reader mark { background: var(--hl); color: inherit; border-radius: 2px; padding: 0 1px; }
+.reader mark.on { background: var(--hl-on); }
+/* 首屏搜尋：跟側欄搜尋框是同一個狀態 */
+.rp-qs { display: flex; gap: 8px; max-width: 34em; margin: 0 0 16px; }
+.rp-qs .rp-search { flex: 1; margin: 0; }
+.rp-qs .rp-search input { height: 48px; font-size: 16px; padding-left: 40px; }
+.rp-qs .rp-search .ico { top: 16px; left: 14px; }
+.rp-qs .rp-search .clr { top: 8px; }
+.rp-qs .btn { height: 48px; }
+.rp-search input { -webkit-appearance: none; appearance: none; }
+.rp-search input::-webkit-search-cancel-button { display: none; }
+/* 空的搜尋框右側提示「按 / 搜尋」 */
+.rp-qs-k { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none;
+  font-family: var(--mono); font-size: 11px; line-height: 18px; color: var(--text-soft);
+  border: 1px solid var(--separator-strong); border-radius: 4px; padding: 0 6px; background: var(--bg); }
+/* 主題標籤：點了就是用那個詞搜尋 */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips-h { font-size: 13px; color: var(--text-soft); align-self: center; margin-right: 4px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--radius-pill);
+  border: 1px solid var(--separator-strong); background: var(--surface); color: var(--text-strong);
+  font: inherit; font-size: 13px; cursor: pointer; transition: background-color .15s var(--ease), border-color .15s var(--ease); }
+.chip:hover { background: var(--surface-hover); }
+.chip .c { font-family: var(--mono); font-size: 11px; color: var(--text-soft); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip.on .c { color: var(--on-accent); opacity: .7; }
+.chip.zero { opacity: .45; }
+.rp-hero .chips { max-width: 36em; margin: 0 0 32px; }
+.rp-main > .chips { margin: 0 0 16px; }
+/* 結果數＋排序 */
+.rp-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.rp-sort { display: inline-flex; gap: 2px; margin-left: auto; }
+.rp-sort button { border: none; background: none; font: inherit; font-size: 13px; color: var(--text-soft); cursor: pointer;
+  padding: 2px 8px; border-radius: 6px; }
+.rp-sort button:hover { color: var(--text-strong); background: var(--accent-soft); }
+.rp-sort button.on { color: var(--text-strong); background: var(--surface-hover); font-weight: 500; }
+.rp-flat { border-top: 1px solid var(--separator-strong); }
+/* 依相關度排序時沒有日期分組，日期放在時間上面 */
+.ritem .when .d { display: block; font-size: 12px; color: var(--text-soft); line-height: 16px; margin-bottom: 2px; }
+/* 命中只在內文裡時，附上那一段 */
+.ritem .snip { margin-top: 8px; padding: 6px 12px; border-left: 2px solid var(--hl-on); font-size: 14px; line-height: 1.75; color: var(--text);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ritem .snip b { font-weight: 500; color: var(--text-strong); margin-right: 4px; }
+/* 閱讀視窗：本場命中幾處、跳到下一處 */
+.reader-hits { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 16px;
+  border-bottom: 1px solid var(--hairline); background: var(--bg); font-size: 13px; color: var(--text); }
+.reader-hits b { font-weight: 500; color: var(--text-strong); }
+.reader-hits .pos { font-family: var(--mono); font-size: 12px; color: var(--text-soft); margin: 0 4px; }
+.reader-hits .sp { flex: 1; }
+.reader-hits .tool-btn { height: 28px; min-width: 28px; }
+
 .rp-empty { padding: 64px 0; color: var(--text-soft); font-size: 15px; }
 .rp-empty button { margin-top: 16px; }
 .rp-foot { border-top: 1px solid var(--hairline); padding: 32px 0 48px; font-size: 13px; line-height: 1.8; color: var(--text-soft); }
@@ -1223,6 +1279,14 @@ body.rz-drag-nesw * { cursor: nesw-resize !important; } body.rz-drag-nwse * { cu
   .rp-figs { gap: 28px; margin-bottom: 32px; }
   .rp-fig b { font-size: 28px; }
   .rp-actions .btn { flex: 1 1 auto; justify-content: center; }
+  .rp-figs { display: none; }   /* 手機首屏留給搜尋與主題標籤 */
+  .rp-qs .btn, .rp-qs-k { display: none; }
+  .rp-hero .chips { margin-bottom: 24px; }
+  .rp-main > .chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 12px; padding: 0 16px; scrollbar-width: none; }
+  .rp-main > .chips::-webkit-scrollbar { display: none; }
+  .rp-main > .chips .chip { flex: 0 0 auto; }
+  .ritem .when .d { display: inline; margin: 0; }
+  .reader-hits { padding: 0 8px 0 16px; }
   .rmap { padding: 16px; margin: 0 -4px; }
   .rmap-head { flex-direction: column; gap: 4px; margin-bottom: 12px; }
   .rmap-grid { grid-template-columns: 84px minmax(0, 1fr); }
@@ -3302,6 +3366,7 @@ const ICONS = {
   chat: <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />,
   filter: <path d="M4 6h16M7 12h10M10 18h4" />,
   down: <path d="m6 9 6 6 6-6" />,
+  up: <path d="m18 15-6-6-6 6" />,
 };
 function Icon({ name, size }) {
   const st = size ? { width: size, height: size } : undefined;
@@ -3313,11 +3378,17 @@ const sidOf = (s) => String(s[7] || "").split("-")[0].toUpperCase();
 /* ---- hash 路由 ---- */
 /* 閱讀面板是用 push 打開的，就用 history.back() 關掉；否則關掉後按「上一頁」會又打開同一場 */
 let readerPushed = false;
+/* 回放頁的搜尋與篩選寫在 hash 的 ? 後面（#/?q=穩定幣&day=d2、#/r/AGND631?q=穩定幣），
+   重新整理、上一頁、分享連結都保留條件 */
 const parseRoute = (h) => {
-  h = (h || "").replace(/^#\/?/, "");
-  if (/^agenda\b/.test(h)) return { page: "agenda", sid: null };
+  const raw = h || "";
+  h = raw.replace(/^#\/?/, "");
+  const qi = h.indexOf("?");
+  const params = {};
+  if (qi >= 0) { new URLSearchParams(h.slice(qi + 1)).forEach((v, k) => { params[k] = v; }); h = h.slice(0, qi); }
+  if (/^agenda\b/.test(h)) return { page: "agenda", sid: null, params, raw };
   const m = h.match(/^r\/(AGND\d+)/i);
-  return { page: "replay", sid: m ? m[1].toUpperCase() : null };
+  return { page: "replay", sid: m ? m[1].toUpperCase() : null, params, raw };
 };
 function useRoute() {
   const [route, setRoute] = useState(() => parseRoute(location.hash));
@@ -3398,6 +3469,39 @@ const searchMatcher = (q) => {
   const tests = terms.map((t) => (SYN_OF.get(t) || [t]).map(termTest));
   return (hay) => tests.every((alts) => alts.some((f) => f(hay)));
 };
+/* 標示命中用的 regex：跟 searchMatcher 同一套詞與同義詞。英數短詞整字比對；
+   其他英文詞連同字尾一起標（stablecoin → stablecoins） */
+const markRe = (q) => {
+  const words = [...new Set(q.trim().toLowerCase().split(/\s+/).filter(Boolean).flatMap((t) => SYN_OF.get(t) || [t]))]
+    .sort((a, b) => b.length - a.length);
+  if (!words.length) return null;
+  const alt = words.map((w) => /^[a-z0-9]{1,4}$/.test(w) ? "(?<![a-z0-9])" + escRe(w) + "(?![a-z0-9])"
+    : /[a-z]$/.test(w) ? escRe(w) + "[a-z]*" : escRe(w));
+  return new RegExp(alt.join("|"), "gi");
+};
+const escHtml = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/* 在已經是 HTML 的字串裡加 <mark>：只動文字，不碰標籤與 &amp; 之類的字元參照 */
+const markHtml = (html, re) => !re ? html :
+  html.split(/(<[^>]*>|&[#a-z0-9]+;)/i).map((seg, i) => (i % 2 ? seg : seg.replace(re, (m) => "<mark>" + m + "</mark>"))).join("");
+const markText = (text, re) => markHtml(escHtml(text), re);
+const countRe = (text, re) => (re ? (text.match(re) || []).length : 0);
+/* 內文裡第一處命中前後的一小段，給清單顯示「為什麼符合」 */
+const snippetOf = (text, re) => {
+  if (!re) return "";
+  re.lastIndex = 0;
+  const m = re.exec(text);
+  re.lastIndex = 0;
+  if (!m) return "";
+  const a = Math.max(0, m.index - 28), b = Math.min(text.length, m.index + m[0].length + 60);
+  return (a > 0 ? "…" : "") + text.slice(a, b) + (b < text.length ? "…" : "");
+};
+/* 主題標籤：[顯示名稱, 搜尋詞]。搜尋詞都在 SEARCH_SYN 裡，所以中英文講題都會算進來。
+   官方 track（議題篩選）太粗，這裡補上大家實際會找的題目 */
+const TOPIC_CHIPS = [
+  ["穩定幣", "穩定幣"], ["代幣化", "代幣化"], ["AI Agent", "agentic"], ["CBDC", "cbdc"],
+  ["跨境", "跨境"], ["詐騙", "詐騙"], ["資安", "資安"], ["身分識別", "身分"], ["量子", "量子"],
+  ["中小企業", "中小企業"], ["永續", "永續"],
+];
 
 /* 回放資料：每場預先算好搜尋字串與結論，元件裡只做篩選 */
 let REPLAY = null;
@@ -3413,6 +3517,9 @@ function replayData() {
     return {
       s, sid: sidOf(s), lead, rest,
       hay: [s[6], (s[8] || []).join(" "), s[9], plain(md)].join(" ").toLowerCase(),
+      /* 相關度與片段用：結論、重點各自的純文字（重點去掉清單符號，接成一行） */
+      leadTxt: plain(lead),
+      bodyTxt: plain(rest).replace(/^\s*(?:\d+\.|[-*])\s+/gm, "").replace(/\|/g, " ").replace(/\s+/g, " ").trim(),
     };
   });
   const days = D.DAYS.filter((d) => items.some((it) => it.s[0] === d.k)).map((d) => d.k);
@@ -3588,17 +3695,22 @@ function FilterGroup({ label, cls, opts, value, onPick }) {
   );
 }
 
-function ReplayItem({ it, lang, onOpen }) {
+/* re：搜尋時標示命中；hit：{ snip, n }，命中只在重點內文時附上那一段；showDay：依相關度排序時沒有日期分組 */
+function ReplayItem({ it, lang, onOpen, re, hit, showDay }) {
   const s = it.s, tp = D.TOPICS[s[5]] || ["", ""];
   const spk = s[8] || [];
+  const spkTxt = spk.slice(0, 4).join("、") + (spk.length > 4 ? " 等 " + spk.length + " 位" : "");
   return (
     <button className="ritem" onClick={() => onOpen(it.sid)}>
-      <div className="when">{clock(s[2])}<small>{durMin(s)} 分鐘</small></div>
+      <div className="when">{showDay && <span className="d">{dayShort(s[0])}</span>}{clock(s[2])}<small>{durMin(s)} 分鐘</small></div>
       <div>
         <div className="meta">{stageName(s[1])} Stage · {tp[lang === "zh" ? 0 : 1]}</div>
-        <div className="ttl">{s[6]}</div>
-        <div className="lead pen" dangerouslySetInnerHTML={{ __html: recapHtml(it.lead) }} />
-        {spk.length > 0 && <div className="spk">{spk.slice(0, 4).join("、")}{spk.length > 4 ? " 等 " + spk.length + " 位" : ""}</div>}
+        <div className="ttl" dangerouslySetInnerHTML={{ __html: markText(s[6], re) }} />
+        <div className="lead pen" dangerouslySetInnerHTML={{ __html: markHtml(recapHtml(it.lead), re) }} />
+        {hit && hit.snip && (
+          <div className="snip"><b>重點提到{hit.n > 1 ? " " + hit.n + " 處" : ""}</b><span dangerouslySetInnerHTML={{ __html: markText(hit.snip, re) }} /></div>
+        )}
+        {spk.length > 0 && <div className="spk" dangerouslySetInnerHTML={{ __html: markText(spkTxt, re) }} />}
       </div>
       <span className="go"><Icon name="right" /></span>
     </button>
@@ -3660,7 +3772,8 @@ function useResizable(boxRef, key, minW, minH) {
 }
 
 /* ---- 閱讀視窗 ---- */
-function Reader({ it, list, lang, onClose, onGo }) {
+/* re / qLabel：從搜尋結果打開時，標出搜尋詞並捲到第一處 */
+function Reader({ it, list, lang, onClose, onGo, re, qLabel }) {
   const idx = list.findIndex((x) => x.sid === it.sid);
   const prev = idx > 0 ? list[idx - 1] : null;
   const next = idx >= 0 && idx < list.length - 1 ? list[idx + 1] : null;
@@ -3668,6 +3781,25 @@ function Reader({ it, list, lang, onClose, onGo }) {
   const [toast, setToast] = useState("");
   const rz = useResizable(boxRef, "sff-reader-size", 420, 320);
   useEffect(() => { if (scRef.current) scRef.current.scrollTop = 0; }, [it.sid]);
+  /* 搜尋命中：數 <mark>，第一處若不在畫面上半部就捲過去 */
+  const [hits, setHits] = useState(0);
+  const [hitIdx, setHitIdx] = useState(0);
+  const marks = () => (scRef.current ? [...scRef.current.querySelectorAll("mark")] : []);
+  const goHit = (i, smooth) => {
+    const ms = marks();
+    if (!ms.length) return;
+    const k = (i + ms.length) % ms.length;
+    ms.forEach((m, j) => m.classList.toggle("on", j === k));
+    setHitIdx(k);
+    const sc = scRef.current, r = ms[k].getBoundingClientRect(), box = sc.getBoundingClientRect();
+    if (r.top < box.top + 8 || r.bottom > box.top + box.height * 0.6)
+      sc.scrollTo({ top: sc.scrollTop + r.top - box.top - box.height / 3, behavior: smooth ? "smooth" : "auto" });
+  };
+  useEffect(() => {
+    const n = marks().length;
+    setHits(n);
+    if (n) goHit(0, false);
+  }, [it.sid, re]);
   /* 打開時把焦點移進面板，關掉時還給原本的元素；Tab 只在面板裡循環 */
   useEffect(() => {
     const back = document.activeElement;
@@ -3718,18 +3850,31 @@ function Reader({ it, list, lang, onClose, onGo }) {
           <button className="tool-btn" onClick={copy}><Icon name="link" size={14} />複製連結</button>
           <a className="tool-btn" href={officialUrl(s)} target="_blank" rel="noreferrer">官方頁面<Icon name="ext" size={14} /></a>
         </div>
+        {re && (
+          <div className="reader-hits" aria-live="polite">
+            {hits ? (
+              <>
+                <span>這一場提到 <b>「{qLabel}」</b> {hits} 處</span>
+                <span className="pos">{hitIdx + 1}/{hits}</span>
+                <span className="sp" />
+                <button className="tool-btn" onClick={() => goHit(hitIdx - 1, true)} aria-label="上一處"><Icon name="up" /></button>
+                <button className="tool-btn" onClick={() => goHit(hitIdx + 1, true)} aria-label="下一處"><Icon name="down" /></button>
+              </>
+            ) : <span>這一場的標題與重點沒有直接提到「{qLabel}」</span>}
+          </div>
+        )}
         <div className="reader-scroll" ref={scRef}>
           <article className="reader-doc">
             <div className="meta"><i>{dayShort(s[0])}</i> · {clock(s[2])}–{clock(s[3])} · {stageName(s[1])} Stage · {tp[lang === "zh" ? 0 : 1]}</div>
-            <h1>{s[6]}</h1>
-            {(s[8] || []).length > 0 && <div className="spk">{s[8].join("、")}</div>}
+            <h1 dangerouslySetInnerHTML={{ __html: markText(s[6], re) }} />
+            {(s[8] || []).length > 0 && <div className="spk" dangerouslySetInnerHTML={{ __html: markText(s[8].join("、"), re) }} />}
             {it.lead && (
               <>
                 <div className="lab">一句話結論</div>
-                <div className="lead pen" dangerouslySetInnerHTML={{ __html: recapHtml(it.lead) }} />
+                <div className="lead pen" dangerouslySetInnerHTML={{ __html: markHtml(recapHtml(it.lead), re) }} />
               </>
             )}
-            <div className="rbody pen" dangerouslySetInnerHTML={{ __html: readerHtml(it.rest) }} />
+            <div className="rbody pen" dangerouslySetInnerHTML={{ __html: markHtml(readerHtml(it.rest), re) }} />
             <p className="reader-note">依官方回放影片的英文自動字幕整理成繁中，人名與數字可能有誤聽，引用前請回看<a href={officialUrl(s)} target="_blank" rel="noreferrer">官方場次頁</a>的影片。</p>
             <div className="reader-next">
               <button disabled={!prev} onClick={() => prev && onGo(prev.sid)}>
@@ -3750,20 +3895,41 @@ function Reader({ it, list, lang, onClose, onGo }) {
 function ReplayPage({ route, go, lang: _lang, setLang, dark, toggleDark }) {
   const lang = "zh";   /* 回放頁的標籤一律中文（內容本身就是中文） */
   const R = useMemo(replayData, []);
-  const [q, setQ] = useState("");
-  const [day, setDay] = useState("");
-  const [stage, setStage] = useState("");
-  const [topic, setTopic] = useState("");
-  const listRef = useRef(null);
+  /* 搜尋與篩選的初始值來自網址（#/?q=…&day=…），之後每次改動都寫回網址 */
+  const P = route.params || {};
+  const [q, setQ] = useState(P.q || "");
+  const [day, setDay] = useState(P.day || "");
+  const [stage, setStage] = useState(P.stage || "");
+  const [topic, setTopic] = useState(P.topic || "");
+  const [sortBy, setSortBy] = useState(P.sort === "time" ? "time" : "rel");
+  const listRef = useRef(null), heroInput = useRef(null), sideInput = useRef(null);
 
   const needle = q.trim().toLowerCase();
   const hit = useMemo(() => searchMatcher(needle), [needle]);
+  const re = useMemo(() => markRe(needle), [needle]);
   const pass = (it, skip) =>
     (skip === "day" || !day || it.s[0] === day) &&
     (skip === "stage" || !stage || it.s[1] === stage) &&
     (skip === "topic" || !topic || it.s[5] === topic) &&
-    (!hit || hit(it.hay));
-  const list = useMemo(() => R.items.filter((it) => pass(it)), [R, hit, day, stage, topic]);
+    (skip === "q" || !hit || hit(it.hay));
+  /* 相關度：講題 > 講者 > 一句話結論 > 重點內文（內文算命中次數，最多 12）。
+     命中只在重點內文時，附上第一處前後的一段，讓清單看得出為什麼符合 */
+  const scored = useMemo(() => {
+    const m = new Map();
+    if (!re) return m;
+    R.items.forEach((it) => {
+      const t = countRe(it.s[6], re), sp = countRe((it.s[8] || []).join(" "), re);
+      const l = countRe(it.leadTxt, re), b = countRe(it.bodyTxt, re);
+      m.set(it.sid, { score: t * 10 + sp * 8 + l * 4 + Math.min(b, 12), n: b, snip: !t && !l ? snippetOf(it.bodyTxt, re) : "" });
+    });
+    return m;
+  }, [R, re]);
+  const rel = !!re && sortBy === "rel";
+  const list = useMemo(() => {
+    const a = R.items.filter((it) => pass(it));
+    if (rel) a.sort((x, y) => scored.get(y.sid).score - scored.get(x.sid).score);   /* 同分維持時間順序 */
+    return a;
+  }, [R, hit, day, stage, topic, rel, scored]);
   const match = useMemo(() => new Set(list.map((it) => it.sid)), [list]);
   const opts = (skip, idx, keys, label) => {
     const base = R.items.filter((it) => pass(it, skip));
@@ -3772,6 +3938,11 @@ function ReplayPage({ route, go, lang: _lang, setLang, dark, toggleDark }) {
   const dayOpts = opts("day", 0, R.days, (k) => dayShort(k));
   const stageOpts = opts("stage", 1, R.stages, stageName);
   const topicOpts = opts("topic", 5, R.topics, (k) => D.TOPICS[k][lang === "zh" ? 0 : 1]);
+  /* 主題標籤的場次數跟著日期／舞台／議題篩選，但不疊目前的搜尋詞 */
+  const chipOpts = useMemo(() => {
+    const base = R.items.filter((it) => pass(it, "q"));
+    return TOPIC_CHIPS.map(([label, term]) => { const f = searchMatcher(term); return [label, term, base.filter((it) => f(it.hay)).length]; });
+  }, [R, day, stage, topic]);
   const filtered = !!(needle || day || stage || topic);
   const nPicked = (day ? 1 : 0) + (stage ? 1 : 0) + (topic ? 1 : 0);
   const reset = () => { setQ(""); setDay(""); setStage(""); setTopic(""); };
@@ -3784,18 +3955,75 @@ function ReplayPage({ route, go, lang: _lang, setLang, dark, toggleDark }) {
     return () => document.removeEventListener("keydown", k);
   }, [sheet]);
 
+  /* ---- 網址 ↔ 條件 ---- */
+  const qs = useMemo(() => {
+    const u = new URLSearchParams();
+    if (q.trim()) u.set("q", q.trim());
+    if (day) u.set("day", day);
+    if (stage) u.set("stage", stage);
+    if (topic) u.set("topic", topic);
+    if (q.trim() && sortBy === "time") u.set("sort", "time");
+    const t = u.toString();
+    return t ? "?" + t : "";
+  }, [q, day, stage, topic, sortBy]);
+  const listHash = qs ? "#/" + qs : "";
+  /* 打字、點篩選：只 replaceState，不塞滿上一頁，也不觸發路由 */
+  useEffect(() => {
+    const want = route.sid ? "#/r/" + route.sid + qs : listHash;
+    if (want !== location.hash) history.replaceState(null, "", want || location.pathname + location.search);
+  }, [qs]);
+  /* 真的換頁（上一頁、點頂列「回放重點」）：以網址為準 */
+  const firstRoute = useRef(true);
+  useEffect(() => {
+    if (firstRoute.current) { firstRoute.current = false; return; }
+    if (route.sid) return;
+    const p = route.params || {};
+    if ((p.q || "") !== q.trim()) setQ(p.q || "");
+    setDay(p.day || ""); setStage(p.stage || ""); setTopic(p.topic || "");
+    setSortBy(p.sort === "time" ? "time" : "rel");
+  }, [route]);
+
   const open = (sid) => {
     if (!route.sid) readerPushed = true;
-    go("#/r/" + sid, !!route.sid);
+    go("#/r/" + sid + qs, !!route.sid);
   };
   const close = () => {
     if (readerPushed) { readerPushed = false; history.back(); }
-    else go("", true);
+    else go(listHash, true);
   };
   useEffect(() => { if (!route.sid) readerPushed = false; }, [route.sid]);
   const cur = route.sid && R.bySid.get(route.sid);
-  /* 閱讀時的上一場／下一場跟著目前篩選；若該場不在篩選結果裡，就用全部 118 場 */
-  const seq = cur && match.has(cur.sid) ? list : R.items;
+  /* 閱讀時的上一場／下一場跟著目前篩選與排序；若該場不在篩選結果裡，就用全部 118 場 */
+  const inList = !!cur && match.has(cur.sid);
+  const seq = inList ? list : R.items;
+
+  /* ---- 搜尋入口：首屏搜尋框、主題標籤、按 / ---- */
+  const mobile = () => window.matchMedia("(max-width: 720px)").matches;
+  const toList = () => { if (listRef.current) listRef.current.scrollIntoView({ behavior: "smooth" }); };
+  const submitHero = (e) => {
+    e.preventDefault();
+    toList();
+    if (mobile()) { if (heroInput.current) heroInput.current.blur(); }
+    else if (sideInput.current) sideInput.current.focus({ preventScroll: true });
+  };
+  const pickChip = (term, on, fromHero) => {
+    setQ(on ? "" : term);
+    if (fromHero) toList();
+  };
+  /* 按 / 跳到搜尋框：首屏的搜尋框還看得到就用它，否則用側欄（一直黏在畫面上） */
+  useEffect(() => {
+    const k = (e) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || route.sid || sheet) return;
+      const t = e.target;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      e.preventDefault();
+      const h = heroInput.current, r = h && h.getBoundingClientRect();
+      const el = r && r.top > 64 && r.bottom < window.innerHeight ? h : sideInput.current;
+      if (el) { el.focus({ preventScroll: true }); el.select(); }
+    };
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, [route.sid, sheet]);
 
   /* 換篩選或搜尋時，若清單開頭已經捲出畫面，就捲回清單開頭，不然會停在一片空白 */
   const mainRef = useRef(null), firstRun = useRef(true);
@@ -3808,10 +4036,31 @@ function ReplayPage({ route, go, lang: _lang, setLang, dark, toggleDark }) {
     const offset = (head ? head.offsetHeight : 0) + (side ? side.offsetHeight : 0);
     const top = el.getBoundingClientRect().top - offset;
     if (top < 0) sc.scrollTop += top;
-  }, [needle, day, stage, topic]);
+  }, [needle, day, stage, topic, rel]);
 
   const groups = R.days.map((dk) => [dk, list.filter((it) => it.s[0] === dk)]).filter(([, a]) => a.length);
   const first = R.items[0];
+  const chipRow = (limit, fromHero) => (
+    <div className="chips" role="group" aria-label="熱門主題">
+      {fromHero && <span className="chips-h">熱門主題</span>}
+      {chipOpts.slice(0, limit).map(([label, term, n]) => {
+        const on = needle === term.toLowerCase();
+        return (
+          <button key={term} className={"chip" + (on ? " on" : "") + (n === 0 && !on ? " zero" : "")} aria-pressed={on}
+            onClick={() => pickChip(term, on, fromHero)}>{label}<span className="c">{n}</span></button>
+        );
+      })}
+    </div>
+  );
+  const searchBox = (ref, big) => (
+    <div className="rp-search">
+      <Icon name="search" />
+      <input ref={ref} type="search" value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search"
+        placeholder={big ? "搜尋講題、講者，例如：穩定幣" : "搜尋講題、講者、關鍵字"} aria-label="搜尋回放" />
+      {q ? <button type="button" className="clr" onClick={() => setQ("")} aria-label="清除搜尋"><Icon name="x" size={14} /></button>
+        : <kbd className="rp-qs-k" title="按 / 開始搜尋">/</kbd>}
+    </div>
+  );
 
   return (
     <div className={"rp" + (cur || sheet ? " locked" : "")}>
@@ -3822,14 +4071,14 @@ function ReplayPage({ route, go, lang: _lang, setLang, dark, toggleDark }) {
             <div className="rp-kicker"><i>Singapore FinTech Festival 2026</i> · <span>11/18–11/20</span> · <span>活動已結束</span></div>
             <h1 className="rp-h1">{R.items.length} 場演講，<br />每一場的結論與重點</h1>
             <p className="rp-sub">Festival、Policy、FutureMatters、Frontier 四個主舞台的官方回放，整理成繁體中文。每場先給一句話結論，再列出講者談到的重點。沒到現場，或想回頭複習某一場，從這裡開始讀。</p>
-            <div className="rp-figs">
-              <div className="rp-fig"><b>{R.items.length}</b><span>場回放重點</span></div>
-              <div className="rp-fig"><b>{R.stages.length}</b><span>個主舞台</span></div>
-              <div className="rp-fig"><b>{R.days.length}</b><span>天議程</span></div>
-            </div>
+            <form className="rp-qs" role="search" onSubmit={submitHero}>
+              {searchBox(heroInput, true)}
+              <button className="btn btn-pri" type="submit">搜尋</button>
+            </form>
+            {chipRow(8, true)}
             <div className="rp-actions">
-              {first && <button className="btn btn-pri" onClick={() => open(first.sid)}>從第一場開始讀<Icon name="right" /></button>}
-              <button className="btn btn-sec" onClick={() => listRef.current && listRef.current.scrollIntoView({ behavior: "smooth" })}>瀏覽全部場次</button>
+              {first && <button className="btn btn-sec" onClick={() => open(first.sid)}>從第一場開始讀<Icon name="right" /></button>}
+              <button className="btn btn-sec" onClick={toList}>瀏覽全部場次</button>
             </div>
           </div>
           <ReplayMap R={R} match={match} onOpen={open} />
@@ -3839,11 +4088,7 @@ function ReplayPage({ route, go, lang: _lang, setLang, dark, toggleDark }) {
       <div className="rp-wrap" ref={listRef}>
         <div className="rp-body">
           <aside className={"rp-side" + (sheet ? " sheet-open" : "")}>
-            <div className="rp-search">
-              <Icon name="search" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋講題、講者、關鍵字" aria-label="搜尋回放" />
-              {q && <button className="clr" onClick={() => setQ("")} aria-label="清除搜尋"><Icon name="x" size={14} /></button>}
-            </div>
+            {searchBox(sideInput, false)}
             <button className={"rp-fbtn" + (nPicked ? " on" : "")} onClick={() => setSheet(true)} aria-haspopup="dialog">
               <Icon name="filter" />篩選{nPicked ? <span className="c">{nPicked}</span> : null}
             </button>
@@ -3862,17 +4107,32 @@ function ReplayPage({ route, go, lang: _lang, setLang, dark, toggleDark }) {
           </aside>
 
           <main className="rp-main" ref={mainRef}>
-            <div className="rp-count">{filtered ? <>符合條件 <b>{list.length}</b> 場，共 {R.items.length} 場</> : <>共 <b>{R.items.length}</b> 場，依時間排序</>}</div>
-            {groups.length === 0 && (
+            {chipRow(TOPIC_CHIPS.length, false)}
+            <div className="rp-count">
+              <span>{filtered ? <>符合條件 <b>{list.length}</b> 場，共 {R.items.length} 場</> : <>共 <b>{R.items.length}</b> 場，依時間排序</>}</span>
+              {re && list.length > 1 && (
+                <span className="rp-sort" role="group" aria-label="排序">
+                  <button className={rel ? "on" : ""} aria-pressed={rel} onClick={() => setSortBy("rel")}>依相關度</button>
+                  <button className={!rel ? "on" : ""} aria-pressed={!rel} onClick={() => setSortBy("time")}>依時間</button>
+                </span>
+              )}
+            </div>
+            {list.length === 0 && (
               <div className="rp-empty">
                 沒有符合的場次，換個關鍵字或放寬篩選看看
                 <div><button className="btn btn-sec" onClick={reset}>清除所有條件</button></div>
               </div>
             )}
-            {groups.map(([dk, arr]) => (
+            {rel ? (
+              list.length > 0 && (
+                <section className="dgroup rp-flat">
+                  {list.map((it) => <ReplayItem key={it.sid} it={it} lang={lang} onOpen={open} re={re} hit={scored.get(it.sid)} showDay />)}
+                </section>
+              )
+            ) : groups.map(([dk, arr]) => (
               <section className="dgroup" key={dk}>
                 <div className="dgroup-h"><h2>{dayLong(dk)}</h2><span>{arr.length} 場</span></div>
-                {arr.map((it) => <ReplayItem key={it.sid} it={it} lang={lang} onOpen={open} />)}
+                {arr.map((it) => <ReplayItem key={it.sid} it={it} lang={lang} onOpen={open} re={re} hit={re ? scored.get(it.sid) : null} />)}
               </section>
             ))}
           </main>
@@ -3883,7 +4143,8 @@ function ReplayPage({ route, go, lang: _lang, setLang, dark, toggleDark }) {
         </footer>
       </div>
 
-      {cur && <Reader it={cur} list={seq} lang={lang} onClose={close} onGo={(sid) => go("#/r/" + sid, true)} />}
+      {cur && <Reader it={cur} list={seq} lang={lang} onClose={close} onGo={(sid) => go("#/r/" + sid + qs, true)}
+        re={inList ? re : null} qLabel={q.trim()} />}
     </div>
   );
 }

@@ -187,7 +187,17 @@ The replay page is Chinese-only (`ReplayPage` pins `lang = "zh"`; the 中/EN but
 shows on `#/agenda`). Its search goes through `searchMatcher()`: `SEARCH_SYN` groups
 EN/中文 synonyms (stablecoin ↔ 穩定幣, …) and short ASCII terms (≤4 chars, e.g. `AI`,
 `MAS`) match on word boundaries so they don't hit inside other words — add a group there
-rather than special-casing a query. On mobile the filters live in a bottom sheet
+rather than special-casing a query. `markRe()` builds the highlight regex from the same
+terms and synonyms, so whatever matches is also what gets the `<mark>` (`--hl`, the
+highlighter, used only for search hits); `markHtml()` only touches text between tags. With
+a query the list sorts by relevance (title > speakers > lead > body hit count, ties keep
+time order; `依時間` switches back) and an item whose hit is only in the body shows that
+passage (`.snip`). `TOPIC_CHIPS` are just preset queries — each term must be in
+`SEARCH_SYN`. The search box appears twice (hero and sticky sidebar) bound to one `q`;
+`/` focuses whichever is visible. Search, filters and sort live in the hash after `?`
+(`#/?q=穩定幣&day=d2`, `#/r/AGND331?q=…`): typing only `replaceState`s, a real navigation
+(back, the header link) resets the state from the URL, and `Reader` gets the regex only
+when the open session is in the current results. On mobile the filters live in a bottom sheet
 (`.rp-filters.open`, opened by `.rp-fbtn`). `Reader` traps Tab focus, restores focus on
 close and sets `document.title` per session. On desktop it is a centred dialog the user
 can resize from any edge or corner; the font size stays fixed and `.reader-doc` has no
