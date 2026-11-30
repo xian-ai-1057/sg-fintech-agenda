@@ -4,40 +4,38 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A static agenda viewer for the **Singapore FinTech Festival 2026**
-(18–20 Nov 2026, Singapore Expo). Four parts:
+Post-event **replay notes** for the **Singapore FinTech Festival 2026**
+(18–20 Nov 2026, Singapore Expo): 118 talks from the four main stages, each summarised
+in Traditional Chinese. Four parts:
 
 1. **`scrape_sff_agenda.py`** — a Selenium scraper that pulls the live agenda into
    `agenda.csv`.
-2. **`agenda.csv`** — the single source of truth for session data.
-3. **`index.html`** — a zero-build agenda visualiser (Apple Calendar–style desktop
-   view + g0v-style mobile view) that **loads `agenda.csv` at runtime**. This is
-   the deployed site (GitHub Pages).
+2. **`agenda.csv`** — the single source of truth for session data, including the
+   hand-maintained `recap_zh` notes.
+3. **`index.html`** — the zero-build replay-notes site that **loads `agenda.csv` at
+   runtime** and shows the rows that have a `recap_zh`. This is the deployed site
+   (GitHub Pages).
 4. **`agent/`** — a LangChain + OpenAI natural-language Q&A tool over the same CSV
-   (CLI, a small Gradio web UI, and an HTTP API the site's chat box can talk to
-   when it is running locally). Its own deps and API key; see below.
+   (CLI, a small Gradio web UI, and an HTTP API). Its own deps and API key; see below.
 
-Two more pieces sit beside those four:
+**Archived on 2026-11-30** (the site now only does replay notes):
 
-5. **`team/`** — the team calendar (`/team/`): members join with an invite, pick sessions,
-   see each other's picks. `team/server.py` is a stdlib-only HTTP server + SQLite `Store`
-   (self-host: `python3 -m team.server`). Members re-login with nickname + their own
-   password, or a single-use sign-in link the owner generates. `team/importer.py` reads a
-   picks `.xlsx`/`.csv` (`nickname` + `session_id`/`url`); the admin panel parses the same
-   files in the browser and posts `{action:'import', rows}`.
-6. **`api/index.py` + `vercel.json`** — the Vercel deployment of the same thing. It reuses
-   `team.server.Handler` (via its `app` property) and swaps the store for
-   `team/blobstore.py`'s `BlobStore`: the same SQLite file kept in a private Vercel Blob,
-   pulled to `/tmp`, written back with `x-if-match` (412 → re-pull and redo). The owner is
-   created from `SFF_ADMIN_PASSWORD` on first use. Keep `Store` logic backend-agnostic so
-   both paths stay identical; never return `members.secret` (use `MEMBER_COLUMNS`).
+- `archive/2026-agenda/` — the full 482-session agenda viewer (calendar/list, keyword +
+  AI chat box, Tweaks panel) as a frozen copy of `index.html` with its own `agenda.csv`
+  snapshot. Old `#/agenda` links redirect there; its replay routes redirect back to the
+  site root. See its README.
+- `archive/team-calendar/` — the team calendar (`team/`, the Vercel deployment `api/` +
+  `vercel.json`, the launchers and their tests), moved as-is. It cannot run from there.
+  See its README for how to restore it.
+
+Leave everything under `archive/` alone; CI skips it (ruff `--exclude archive`, and
+`unittest` only discovers `tests/`).
 
 `archive/2025/` holds the frozen 2025 site. It is a *different architecture* —
 its data is inlined into its own `index.html` — and should be left alone.
 
 Note: project docs (`README.md`, inline comments) are written primarily in
-**Traditional Chinese**; UI labels are bilingual (English-first, with a 中/EN
-description toggle). Keep that convention when editing.
+**Traditional Chinese**, and so is the site's interface. Keep that convention when editing.
 
 ## Data flow — read this before changing anything
 
@@ -80,7 +78,7 @@ python3 -m http.server 8000   # then open http://localhost:8000/
 
 Opening `index.html` by double-click still works: it detects the failed fetch and
 offers a drag-and-drop / file-picker to load `agenda.csv` manually. To preview the
-mobile layout on desktop: `index.html?m=1`, or open `Mobile Preview.html`.
+mobile layout on desktop, open `Mobile Preview.html` (a phone-sized iframe).
 
 ## Architecture
 
@@ -110,37 +108,34 @@ carried over by session key unconditionally. The CSS selectors
 (`CARD`, `.custom-agenda-*`) are coupled to the live site's markup — if scraping
 breaks, these are the first thing to re-check.
 
-### Viewer (`index.html`, ~2670 lines)
+### Site (`index.html`, ~2000 lines)
 
 Self-contained: inline CSS, inline scripts, React + Babel from a CDN, JSX
-transpiled in-browser. Organised as four scripts in order:
+transpiled in-browser. Organised in this order:
 
-1. **Inline CSS** (`<style>`, line 10). Includes `@media (max-width: 720px)`
+1. **Inline CSS** (`<style>`, line 31). Includes `@media (max-width: 720px)`
    blocks for mobile, and `.boot*` rules for the pre-data state screens.
    Track colours are **not** here — they are injected at runtime (see below).
-2. **CSV loader** (plain `<script>`, ~line 715). An IIFE that fetches
+2. **CSV loader** (plain `<script>`, ~line 588). An IIFE that fetches
    `agenda.csv`, parses it, and publishes `window.SFF` / `window.SFF_DESC`.
    Key pieces:
-   - `VENUE_CFG` (~739) — `"CSV stage/location name": [code, shortLabel, fullVenue]`.
-     Insertion order = left-to-right column order in the calendar.
-   - `TRACK_CFG` (~767) — `"CSV track name": [code, 中文, colour]`, plus `PALETTE`
+   - `VENUE_CFG` (~613) — `"CSV stage/location name": [code, shortLabel, fullVenue]`.
+     Insertion order = stage order (rows of the replay map).
+   - `TRACK_CFG` (~653) — `"CSV track name": [code, 中文, colour]`, plus `PALETTE`
      for tracks not listed.
-   - `parseCSV` (~793) — minimal RFC 4180 parser: quoted fields, embedded
+   - `parseCSV` (~688) — minimal RFC 4180 parser: quoted fields, embedded
      newlines (descriptions use them heavily), `""` escapes, BOM.
-   - `build` (~910) — turns records into the viewer's data shape.
+   - `build` (~819) — turns records into the site's data shape.
    - State screens: `showLoading` / `showEmpty` / `showFileFallback` render into
      `#root` before React mounts.
-3. **Tweaks UI components** (`<script type="text/babel">`, line 1157). Generic,
-   reusable, contains no SFF data. Exports `useTweaks`, `TweaksPanel`, etc.
-4. **React app** (`<script type="text/babel">`, line 1701). Entry point `App`
-   (~2535).
+3. **React app** (one `<script type="text/babel">`, line 1072). Entry point `App`
+   (~1960): theme + routing only; the page itself is `ReplayPage`.
 
 **Derivation rules in `build`** (these are why a new year needs no viewer edits):
 
 - **Column key** is `stage`, *unless* that stage maps to more than one distinct
-  `location` across the CSV — then `location` is used. This is what splits
-  `Side Programmes` into its individual lounges, and 2025's `Insights Forum` into
-  its individual rooms.
+  `location` across the CSV — then `location` is used (this split `Side Programmes`
+  into its lounges in the archived agenda; the four replay stages have one location each).
 - **Unknown stages/tracks never break the page.** A venue or track missing from
   `VENUE_CFG`/`TRACK_CFG` gets an auto-derived code (initials) and, for tracks,
   the next unused `PALETTE` colour. Add an entry to those tables only to make the
@@ -174,58 +169,52 @@ if present; the React block defines `window.__sffMount` and calls it if
 Because of this, `D` / `DESC` / `DAYMETA` / `COLS_ALL` are `let`s assigned in
 `initData()` — **never read them at babel-block top level.**
 
-**Replay notes is the landing page** (the festival is over). `App` reads a hash route
+**The site is one page** (the festival is over). `App` reads a hash route
 (`useRoute` / `parseRoute`): `""` → `ReplayPage` (only rows with `recap_zh`, plus the
 replay map and the `Reader` panel), `#/r/AGND631` → the same page with that session open
-in the reader, `#/agenda` → the original calendar/list below. `SiteHeader` is shared by
-both. Recap text is split by `splitRecap()` into the `## 一句話結論` lead and the rest;
+in the reader, `#/agenda` → `location.replace` to `AGENDA_ARCHIVE`. Recap text is split by `splitRecap()` into the `## 一句話結論` lead and the rest;
 `**bold**` renders inside `.pen` as the red-pen underline, the only place `--pen` is used.
 Interface colour is ink on paper (`--accent` is the ink, `--on-accent` the text on it) —
 don't reintroduce a hue accent for chrome.
 
-The replay page is Chinese-only (`ReplayPage` pins `lang = "zh"`; the 中/EN button only
-shows on `#/agenda`). Its search goes through `searchMatcher()`: `SEARCH_SYN` groups
+The page is Chinese-only (`ReplayPage` pins `lang = "zh"`). Its search goes through `searchMatcher()`: `SEARCH_SYN` groups
 EN/中文 synonyms (stablecoin ↔ 穩定幣, …) and short ASCII terms (≤4 chars, e.g. `AI`,
 `MAS`) match on word boundaries so they don't hit inside other words — add a group there
-rather than special-casing a query. On mobile the filters live in a bottom sheet
+rather than special-casing a query. `markRe()` builds the highlight regex from the same
+terms and synonyms, so whatever matches is also what gets the `<mark>` (`--hl`, the
+highlighter, used only for search hits); `markHtml()` only touches text between tags. With
+a query the list sorts by relevance (title > speakers > lead > body hit count, ties keep
+time order; `依時間` switches back) and an item whose hit is only in the body shows that
+passage (`.snip`). `TOPIC_CHIPS` are just preset queries — each term must be in
+`SEARCH_SYN`. The search box appears twice (hero and sticky sidebar) bound to one `q`;
+`/` focuses whichever is visible. Search, filters and sort live in the hash after `?`
+(`#/?q=穩定幣&day=d2`, `#/r/AGND331?q=…`): typing only `replaceState`s, a real navigation
+(back, the header link) resets the state from the URL, and `Reader` gets the regex only
+when the open session is in the current results. On mobile the filters live in a bottom sheet
 (`.rp-filters.open`, opened by `.rp-fbtn`). `Reader` traps Tab focus, restores focus on
 close and sets `document.title` per session. On desktop it is a centred dialog the user
 can resize from any edge or corner; the font size stays fixed and `.reader-doc` has no
 max-width, so a wider window fits more text per line. On phones it is full-screen with no
 handles. Resizing is `useResizable(boxRef, storageKey, minW, minH)`: symmetric, so the
 dialog stays centred; size kept in `localStorage` (`sff-reader-size`); double-click a
-handle to reset. The agenda page's `Modal` uses the same hook (`sff-modal-size`) and is
-likewise centred on desktop (bottom sheet on phones, scrolling inside `.modal-body`).
-On phones `ReplayMap` starts collapsed (a toggle row) and, when expanded, is
+handle to reset. On phones `ReplayMap` starts collapsed (a toggle row) and, when expanded, is
 display-only — its ticks are too thin to tap. `og-image.png` is the 1200×630 social
 card referenced by the `og:`/`twitter:` meta tags; re-render it if the hero changes.
 
-Other runtime behaviour in `App`:
+Other runtime behaviour:
 
-- **Desktop vs mobile is one component tree.** `App` checks
-  `useMediaQuery("(max-width: 720px)")` (or `?m=1`) and either renders
-  `MobileShell` (search + bottom-sheet filters + single-column timeline) or the
-  desktop shell with a `Calendar` (`CalendarView`) / `List` (`ListView`) toggle.
-- `CalendarView` positions chips by **absolute minute-level offset**
-  (`mins()` / `pxPerMin`), not CSS grid rows — this is deliberate so 5/10-minute
-  sessions align precisely. `computeLanes` splits overlapping sessions in the
-  same column into side-by-side lanes. Lane chips (`.nar`) widen to 220px on hover;
-  right-half lanes and every lane in the last column are anchored right so they grow
-  leftward and never widen the scroll area. `useMoreRight` shows a fade + "More stages"
-  button while the calendar can still scroll right.
-- **Persisted UI state** lives in `localStorage`: description language
-  (`sff-lang`, `useLang`, defaults to English) and Tweaks settings (`useTweaks`).
-- Use the `accOf(code)` / `dayMeta(key)` helpers rather than indexing `ACCESS` /
-  `DAYMETA` directly — CSV data can contain values the tables don't cover.
-- Anything rendering a track name or a date should honour `lang`
-  (`TOPICS[code][lang === "zh" ? 0 : 1]`, `dm.md + " " + dm.wdz`). The 中/EN
-  toggle switches descriptions **and** these labels.
+- Desktop vs mobile is CSS (`@media (max-width: 720px)`) plus `useMediaQuery` where the
+  markup differs (`ReplayMap`).
+- **Persisted UI state** lives in `localStorage`: theme (`sff-theme`, also read by the
+  inline script in `<head>` so dark mode doesn't flash) and the reader size.
+- Use the `dayMeta(key)` helper rather than indexing `DAYMETA` directly — CSV data can
+  contain values the table doesn't cover.
 
 ### Q&A agent (`agent/`)
 
 Answers agenda questions in natural language (English or Chinese, replying in
 whichever the user wrote). **It never imports from or writes to `index.html`, and it
-reads `agenda.csv` read-only** — the site talks to it over HTTP or not at all. Its
+reads `agenda.csv` read-only** — a page talks to it over HTTP or not at all. Its
 deps live in `agent/requirements.txt`, not the root one (that stays the scraper's
 contract).
 
@@ -254,7 +243,9 @@ Eight small modules, in dependency order:
   `GET /health` + `POST /ask {question, thread_id} -> {answer, thread_id}`, one agent
   built at startup and shared (the tools are read-only; `thread_id` separates
   conversations). CORS allows local origins by default, plus anything in
-  `SFF_AGENT_ORIGINS`. This is what `index.html`'s chat box calls — see below.
+  `SFF_AGENT_ORIGINS`. Its only browser client was the chat box on the agenda page,
+  now archived in `archive/2026-agenda/` (keyword mode + AI mode via `POST /ask`); the
+  replay-notes page has no chat box.
 - `main.py` — the ASGI entrypoint: `app = create_app(...)` at module level, so
   `uvicorn agent.main:app` (or `uvicorn main:app` flattened) works. It is also the
   full local app: besides `/health` and `/ask` it returns `index.html`, `agenda.csv`
@@ -278,39 +269,15 @@ the viewer. Model IDs are env-configurable (`OPENAI_MODEL`, `OPENAI_EMBED_MODEL`
 
 Requirements 3 (save my schedule + clash warnings) and 4 (multi-user, see each
 other's picks) are **not built** — only the seams: stable `session_id`, parsed
-`start`/`end`, and `thread_id` threaded through `ask()` (the browser sends one from
-`localStorage`, so the web path is already user-separated). Adding them means a new
+`start`/`end`, and `thread_id` threaded through `ask()`. Adding them means a new
 `agent/store.py` plus more tools, not a restructure. Don't add stub files for them.
-
-### The chat box in `index.html` has two modes
-
-One component, two answer sources — `ChatBot`, near the bottom of the React block:
-
-- **Keyword mode** (default, always available): the pure-frontend `recommend()`
-  scorer. No network, no key. This is what the GitHub Pages build uses.
-- **AI mode**: `POST /ask` to `agent/api.py`. Reached only when a health check
-  succeeds, so the page works unchanged with no backend.
-
-`agentEndpoint()` resolves the URL once: `?agent=<url>` (persisted to `localStorage`
-`sff-agent-url`, `?agent=` alone clears it) → stored value → `http://127.0.0.1:8765`
-when the page itself is on localhost/`file://` → otherwise empty (= no AI mode).
-`GET /health` runs when the panel first opens; if it succeeds and the user hasn't
-pinned keyword mode, the panel switches itself to AI. **Any failure — no endpoint,
-health check down, `/ask` erroring — falls back to a keyword answer**, so the box
-never comes up empty. Both modes render into the same message list.
-
-Agent replies are plain text: `AgentAnswer` handles exactly three things — `**bold**`,
-`- ` bullets, and `AGND\d+` IDs, which become buttons that open the normal session
-modal (`sessionById()` maps them via the first segment of `s[7]`, the same code the
-agent derives its `session_id` from). Don't add a markdown library for this.
-
-No API key ever reaches the browser; it stays with whoever runs `agent/api.py`.
 
 ## Deploy
 
 `.github/workflows/pages.yml` publishes the repo root to GitHub Pages on every
 push to `main`, after calling `.github/workflows/ci.yml` (unittest + `ruff --select F,E9`
-on Python 3.10/3.13, the team DOM smoke test, and a dry-run of the JSX precompile;
+on Python 3.10/3.13, and a dry-run of the JSX precompile — the frontend job keeps its old
+name because the `main` ruleset requires it by name;
 the same file runs on every PR) (live at https://xian-ai-1057.github.io/sg-fintech-agenda/). The
 only build step is `scripts/build_pages.cjs`: it copies the repo into `_site/`
 (minus `.git`/`.github`), compiles each `<script type="text/babel">` in `index.html`
@@ -318,7 +285,7 @@ to plain JS with esbuild (installed into `$RUNNER_TEMP`, no package.json) and dr
 the `@babel/standalone` tag — mobile mount went from ~4.4 s to ~1 s. It fails the
 deploy if no babel block or Babel tag is found, so keep the tag as one line. The
 source `index.html` must stay a working standalone file (in-browser Babel) — that is
-what local dev and the Vercel deploy serve. `agenda.csv`, `archive/` and `agent/` are
+what local dev serves. `agenda.csv`, `archive/` and `agent/` are
 served too. `agent/`'s `.py` files being served as static text is harmless, but
 it is why `.env` and `agent/.index/` must stay gitignored and no key may be
 hardcoded.
@@ -329,11 +296,12 @@ hardcoded.
   scripts, in-browser Babel). Don't introduce a bundler or a package.json.
 - **Session data belongs in `agenda.csv`, presentation config in `index.html`.**
   If you find yourself pasting session rows into the HTML, that's the wrong file.
-- Don't modify `archive/2025/` — it's a frozen snapshot with a different
-  (data-inlined) architecture.
+- Don't modify anything under `archive/` — `2025/` is a frozen snapshot with a different
+  (data-inlined) architecture; `2026-agenda/` and `team-calendar/` are the 2026-11-30
+  archives.
 - `tests/test_conventions.py` enforces the rules that a check can catch: the
-  `archive/2025/` hash, `officialUrl` / `accOf` / `dayMeta` instead of raw
-  `D.U +` / `ACCESS[…]` / `DAYMETA[…]`, no API key in `index.html`, and `agent/`
+  `archive/2025/` hash, `officialUrl` / `dayMeta` instead of raw `D.U +` /
+  `DAYMETA[…]`, `TOPIC_CHIPS` terms living in `SEARCH_SYN`, no API key in `index.html`, and `agent/`
   touching `index.html` only through `main.py`'s unchanged `FileResponse`. When a
   review correction repeats, add a check there (with a message that says how to
   fix it) rather than another line here.
@@ -341,6 +309,4 @@ hardcoded.
   one depend on the other at the file level, and keep `agent/`'s access to the CSV
   read-only. They meet over HTTP and nowhere else: `agent/` must not read, parse or
   write `index.html` — only `main.py` may hand the file to a browser as-is, and
-  `api.py` stays API-only. `index.html` must keep working with the agent switched
-  off — its keyword bot stays pure-frontend and API-key-free, and no key or model
-  config may be baked into the page.
+  `api.py` stays API-only. No key or model config may be baked into the page.

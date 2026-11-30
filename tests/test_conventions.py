@@ -127,5 +127,25 @@ class AgentStaysOffThePage(unittest.TestCase):
         )
 
 
+class TopicChipsUseSynonyms(unittest.TestCase):
+    """回放頁的主題標籤只是預設的搜尋詞，要靠 SEARCH_SYN 才能同時找到中英文講題。"""
+
+    def test_every_chip_term_is_a_synonym(self):
+        text = INDEX.read_text(encoding="utf-8")
+        syn = re.search(r"const SEARCH_SYN = \[(.*?)\n\];", text, re.S)
+        chips = re.search(r"const TOPIC_CHIPS = \[(.*?)\n\];", text, re.S)
+        self.assertTrue(syn and chips, "找不到 SEARCH_SYN 或 TOPIC_CHIPS，改名了就一起改這個測試。")
+        words = set(re.findall(r'"([^"]+)"', syn.group(1)))
+        terms = re.findall(r'\["[^"]+",\s*"([^"]+)"\]', chips.group(1))
+        self.assertTrue(terms)
+        missing = [t for t in terms if t.lower() not in words]
+        self.assertEqual(
+            missing,
+            [],
+            "TOPIC_CHIPS 的搜尋詞要在 SEARCH_SYN 的某一組裡，不然只會比對到字面（中文詞找不到英文講題）。"
+            "把它加進對應的同義詞組，或換成組裡已有的詞。",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

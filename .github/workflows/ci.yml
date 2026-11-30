@@ -38,18 +38,16 @@ jobs:
       - run: python -m unittest discover -s tests -v
 
   frontend:
+    # 名稱是 main 分支規則集指定的必要檢查，改名要同時改規則集。共編頁已封存（archive/team-calendar/），
+    # 它的 DOM 測試不再跑，這裡只剩 Pages 預先編譯
     name: 前端（共編頁 DOM 測試、Pages 預先編譯）
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: node tests/test_team_frontend.cjs
       # 跟 pages.yml 同一個指令，確認 index.html 的 text/babel 區塊都能編譯
       - name: Precompile JSX
         run: |

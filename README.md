@@ -1,18 +1,20 @@
-# SFF 2026 議程表
+# SFF 2026 回放筆記
 
-**Singapore FinTech Festival 2026**（11/18–11/20，Singapore Expo）的互動式議程視覺化，
-外加一支把官網議程抓成 CSV 的 Selenium 爬蟲。
+**Singapore FinTech Festival 2026**（11/18–11/20，Singapore Expo）四個主舞台 118 場演講的
+繁中回放重點：每場先給一句話結論，再列出講者談到的重點。外加一支把官網議程抓成 CSV 的 Selenium 爬蟲。
 
 線上版：<https://xian-ai-1057.github.io/sg-fintech-agenda/>
+完整議程（482 場，日曆／清單，已封存）：<https://xian-ai-1057.github.io/sg-fintech-agenda/archive/2026-agenda/#/agenda>
 2025 年的議程存檔：<https://xian-ai-1057.github.io/sg-fintech-agenda/archive/2025/>
 
-資料更新：2026-11-18，依[官方議程](https://www.fintechfestival.sg/agenda)重新抓取
-482 場（11/18：186、11/19：185、11/20：111）；官網另列 4 場 11/17 的大會前活動（Day 0），不在三天議程內故略過。
-477 場有英文說明，其中 86 場的英文與上一版相同、沿用既有繁體中文翻譯；其餘新場次或改寫說明的場次暫顯示英文。
-會後補上 **118 場回放重點**（`recap_zh`）：有官方回放的四個舞台——Festival 26 場、
-Policy 25 場、FutureMatters 27 場、Frontier 40 場——依回放影片的英文自動字幕整理成繁中摘要，
-場次卡片標 `▶ 回放`，點開即可看「一句話結論＋重點」。其他舞台官方沒有錄影。
+回放重點（`recap_zh`）涵蓋有官方回放的四個舞台——Festival 26 場、Policy 25 場、
+FutureMatters 27 場、Frontier 40 場——依回放影片的英文自動字幕整理成繁中摘要。其他舞台官方沒有錄影。
+議程資料最後更新：2026-11-18，依[官方議程](https://www.fintechfestival.sg/agenda)重新抓取 482 場。
 所有時間皆為新加坡時間（SGT，UTC+8）。
+
+> **2026-11-30 起網站只做回放筆記。** 原本的完整議程（日曆／清單、小幫手 Bot）封存在
+> [`archive/2026-agenda/`](archive/2026-agenda/)，共編行事曆（自架伺服器與 Vercel 部署）封存在
+> [`archive/team-calendar/`](archive/team-calendar/)，兩者的 README 寫了怎麼恢復。
 
 ## 資料流
 
@@ -29,81 +31,29 @@ scrape_sff_agenda.py  ──►  agenda.csv  ─┤          （純前端介面�
 
 > 2025 年版是把資料寫死在 HTML 裡的，那一版原封不動收在 `archive/2025/`。
 
-## 本機完整部署（前端 + Agent）
+## 本機預覽
 
-先安裝 Agent 相依並設定 API key：
+網頁開啟時會 `fetch('agenda.csv')`，所以要用 HTTP 開，不能直接雙擊（雙擊仍可手動拖放 `agenda.csv`）：
 
 ```bash
-python3 -m pip install -r agent/requirements.txt
-cp agent/.env.example agent/.env
-# 編輯 agent/.env，填入 OPENAI_API_KEY
-
-uvicorn agent.main:app --host 127.0.0.1 --port 8765
-# 然後開 http://127.0.0.1:8765/
+python3 -m http.server 8000   # 然後開 http://localhost:8000/
 ```
 
-這一個 Uvicorn process 會同時提供議程前端、`agenda.csv`、`GET /health` 與
-`POST /ask`。打開右下角 ChatBot 時，前端會探測同源的 Agent API，成功後自動切成 AI 模式。
-
-要讓同一個網路上的手機開啟，改用 `--host 0.0.0.0`，再從手機瀏覽
-`http://<這台電腦的區網 IP>:8765/`。前端與 API 同源，因此不需要另外設定 CORS；
-畫面寬度 ≤ 720px 時會自動切換手機版。
-
-直接雙擊 `index.html` 仍可手動拖放／選擇 `agenda.csv`，但這種模式不包含 Uvicorn
-提供的 Agent API。
-
-手機版預覽：`http://127.0.0.1:8765/?m=1` 強制手機版型，或開
-`http://127.0.0.1:8765/mobile-preview`（手機外框預覽）。
+手機版型：視窗寬度 ≤ 720px 時自動切換；桌機上可開 `Mobile Preview.html`（手機外框預覽）。
 
 ## 介面功能
 
-- **簡約通透的設計**：白底、髮絲級格線、系統字體、大量留白；各主題 track
-  以柔和淡彩 + 細色條呈現，降低視覺雜訊；
-- **兩種視圖可切換**：`Calendar`（時間軸 × 會議室／主舞台，色塊長度對應場次時長）
-  與 `List`（時間軸清單），右上角一鍵切換；
-- **深色模式**：右上角 ☾／☀ 一鍵切換；
-- **Tweaks 微調面板**：強調色、色彩濃度（淡雅／中等／鮮明）、時段高度、欄寬、
-  15 分鐘格線等皆可即時調整；
-- 以顏色區分各主題 track，🔒 標示邀請制、◆ 標示付費（Premium）場次；
-- 同一舞台若有並行場次，會自動拆成多個子欄並排；短場次給最小高度、滑鼠移上展開；
-- 點擊任一場次可看**完整活動說明（description）**、講者名單與官方場次連結；
-- **講者名單只先顯示前 5 位**，其餘以「… +N」收合，點一下即可展開全部，再點即收合；
-- **中／英雙語說明切換**：右上角 `中／EN` 一鍵切換活動說明語言，偏好記在
-  `localStorage`，**預設英文**；某場次若沒有中文翻譯，會自動顯示英文；
-- **小幫手 Bot**：Agent API 可用時自動切成 **AI 模式**；連線失敗時退回純前端
-  關鍵字推薦，不會把 API key 放進瀏覽器。
-
-場次以**分鐘級絕對定位**排版，任何時長（含 5／10 分鐘快講）都精準對位。
-
-### 手機版（響應式，參考 g0v 手機版）
-
-**同一個 `index.html` 會依螢幕寬度（≤ 720px）自動切換版型**，手機上改用更適合直拿瀏覽的
-單一直列時間軸：
-
-- **極簡頂部**：一行小標題 + 深色切換鈕；
-- **單一直列時間軸**：依起始時段分組（每組標出時段與場次數），每張卡片清楚顯示
-  「時間 · 時長 · 主題色點＋名稱 · 舞台」；
-- **搜尋 + 篩選**：頂部常駐搜尋框（講題／講者／場地），「篩選」底部彈出面板可多選
-  主題與舞台，主題色點同時兼作圖例；
-- **詳情**：點卡片以底部彈出式（bottom sheet）開啟，桌機則維持置中視窗。
-
-### 線上部署（Vercel：議程 + 共編行事曆）
-
-repo 根目錄的 `vercel.json` 讓同一份程式部署到 Vercel：靜態頁面照舊，`/team/` 是共編行事曆，
-`/api/*` 由 `api/index.py`（Python 標準函式庫，不裝任何套件）處理，邏輯與自架版 `team/server.py` 完全相同。
-Vercel Function 沒有持久磁碟，所以共編的 SQLite 資料庫檔存在**私有 Vercel Blob**（`team/blobstore.py`），
-寫入時帶 ETag 條件，兩個執行個體同時寫也不會互相覆蓋。
-
-需要的設定（Vercel 專案 → Settings）：
-
-| 項目 | 說明 |
-| --- | --- |
-| Storage → Blob（private） | 連上專案後自動提供 `BLOB_READ_WRITE_TOKEN` |
-| 環境變數 `SFF_ADMIN_PASSWORD` | 第一次使用時建立管理員的密碼（≥ 6 字元）；之後可在網頁「Password · 密碼」更改，環境變數就不再使用 |
-| 環境變數 `SFF_AGENT_URL`（選用） | 議程 Agent 的公開網址；沒設時小幫手只用關鍵字模式 |
-
-注意：唯讀請求最多使用 15 秒前的資料副本以節省 Blob 讀取次數，所以其他人的變更最慢約 15 秒後出現；
-登入嘗試的速率限制只在同一個 Function 執行個體內計算。
+- **首屏就能搜尋**：講題、講者、回放內文都搜得到，常用詞中英互通（穩定幣 ↔ stablecoin）；
+  按 `/` 直接跳到搜尋框。
+- **熱門主題標籤**：穩定幣、代幣化、AI Agent、CBDC、跨境、詐騙、資安…一點就搜，標籤上的數字跟著篩選變化。
+- **看得出為什麼符合**：命中的字用螢光筆標出；命中只在重點內文時，清單直接附上那一段。
+  有搜尋詞時預設依相關度排序（講題 > 講者 > 一句話結論 > 內文），可切回依時間。
+- **篩選**：日期、舞台、官方議題；手機收進底部面板。
+- **回放地圖**：三天 × 四舞台，每場一條刻度；搜尋或篩選時不符合的會變淡，點刻度直接開那一場。
+- **閱讀視窗**：一句話結論＋重點；從搜尋打開時標出搜尋詞、捲到第一處，可上下跳到其他處；
+  上一場／下一場跟著目前的搜尋結果；可複製單場連結；桌機可拖拉邊角調整大小。
+- **條件寫在網址裡**：`#/?q=穩定幣&day=d2`、`#/r/AGND331?q=穩定幣`，重新整理、上一頁、分享連結都保留。
+- **深色模式**：右上角切換，記住選擇；沒選過就跟系統設定。
 
 ### 線上部署（GitHub Pages）
 
@@ -111,8 +61,8 @@ repo 內含 `.github/workflows/pages.yml`，推送到 `main` 後會自動把整�
 （含 `agenda.csv` 與 `archive/`）發佈到 GitHub Pages。首次使用需到 repo 的
 **Settings → Pages → Build and deployment → Source** 選擇 **GitHub Actions**。
 
-部署前會先跑 `.github/workflows/ci.yml`（Python 測試、ruff、共編頁 DOM 測試、JSX 預先編譯），
-任何一項失敗就不部署。每個 PR 也會跑同一份 CI。Vercel 是自己監看 `main` 部署，不受這個檢查擋。
+部署前會先跑 `.github/workflows/ci.yml`（Python 測試、ruff、JSX 預先編譯），
+任何一項失敗就不部署。每個 PR 也會跑同一份 CI。
 
 ---
 
@@ -198,24 +148,11 @@ uvicorn agent.main:app --host 127.0.0.1 --port 8765 # 前端 + Agent API 完整�
 用自架的 OpenAI 相容端點（vLLM、公司內部閘道）就設 `OPENAI_BASE_URL`，chat 與 embedding
 共用，程式不必改。詳細說明見 [`agent/README.md`](agent/README.md)。
 
-### 接到議程網頁的對話框
+`uvicorn agent.main:app` 也會把 `index.html` 與 `agenda.csv` 原樣提供出去，所以同一個
+process 就能在本機看網頁；不過現在的回放筆記頁沒有對話框，接 Agent API 的小幫手在
+[封存的完整議程](archive/2026-agenda/)裡。
 
-`index.html` 右下角的小幫手會直接使用同一個 Uvicorn app 的 Agent API：
-
-```bash
-uvicorn agent.main:app --host 127.0.0.1 --port 8765
-# 開 http://127.0.0.1:8765/
-```
-
-網頁開啟對話框時會自己探測 `/health`，探到就切成 **AI 模式**（標題列的膠囊鈕顯示
-`AI`），回答裡的場次編號可以直接點開詳情；探不到、或中途連線失敗，就自動退回原本的
-關鍵字比對，一樣答得出東西。膠囊鈕可以隨時手動切換兩種模式。
-
-若刻意把前端與 Agent 分開部署，仍可用 `?agent=<url>` 指定 API 位址，並在
-`agent/.env` 的 `SFF_AGENT_ORIGINS` 加入前端來源；一般本機完整部署不需要這些設定。
-
-> **API key 只留在執行 Uvicorn 的機器上**，前端拿到的永遠只有問答文字。
-> 線上版（GitHub Pages）沒有後端，所以維持純關鍵字模式 —— 這也是為什麼保留關鍵字引擎。
+> **API key 只留在執行 Uvicorn 的機器上**，網頁裡不會有任何金鑰或模型設定。
 
 ## CSV 欄位
 
@@ -239,14 +176,9 @@ CSV 以 `utf-8-sig`（帶 BOM）編碼輸出，Excel 開啟不會亂碼。
 
 介面怎麼用這些欄位：
 
-- **日曆欄位**＝`stage`；但若某個 `stage` 底下有多個不同的 `location`
-  （例如 `Side Programmes` 涵蓋各個 Lounge），就改用 `location` 拆成獨立欄位。
+- 網站只列出有 `recap_zh` 的場次。
+- **舞台**＝`stage`；但若某個 `stage` 底下有多個不同的 `location`
+  （例如 `Side Programmes` 涵蓋各個 Lounge），就改用 `location` 拆開。
 - **代碼、短標籤、主題配色**在 `index.html` 的 `VENUE_CFG` / `TRACK_CFG` 裡設定。
   沒設定到的舞台或 track 會**自動推導代碼與配色**，不會漏掉場次，只是標籤比較陽春
   —— 想要好看的標籤就在那兩張表補一行。
-
-## 自架團隊共編行事曆（feature branch）
-
-需要多人標記想參加的場次、管理員控管與持久紀錄時，可在自己的電腦執行輕量 Python + SQLite 服務。公開 GitHub Pages 不受影響；不需要 API key 或雲端帳號。
-
-完整解壓後可直接雙擊 Mac 的 `start.command` 或 Windows 的 `start.bat`；首次設定管理員密碼，之後直接啟動並開啟原行事曆首頁（需 Python 3.10+）。手動方式：首次設定 `python3 -m team.server --setup`，之後執行 `python3 -m team.server`，開啟 http://127.0.0.1:8766/ ，以原本行事曆為首頁；按「共編行事曆」進入同站共編頁。完整啟動、內網邀請、安全限制、匯出與備份還原方式見 [team/README.md](team/README.md)。
